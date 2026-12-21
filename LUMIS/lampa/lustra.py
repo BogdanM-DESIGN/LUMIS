@@ -29,10 +29,15 @@ OUT = HERE / 'print' / 'lustra'
 
 
 def theta_range():
+    # the openings scale with the sphere, so the angles (and the overhang) are the same for every size
     R = P['radius']
     t0 = math.asin(P['bottom_opening_r'] / R)                 # from the bottom pole
     t1 = math.pi - math.asin(P['top_opening_r'] / R)
     return t0, t1
+
+
+def scale_of(size):
+    return P['sizes'][size] / P['radius']
 
 
 def texture(kind, ph, zn):
@@ -55,9 +60,9 @@ def texture(kind, ph, zn):
     raise ValueError(kind)
 
 
-def sphere_shade(kind, nth=720, nz=260):
+def sphere_shade(kind, nth=720, nz=260, size='m'):
     """Closed solid, z = 0 at the bottom opening (as printed and as hung, opening down)."""
-    R, t = P['radius'], P['wall']
+    R, t = P['sizes'][size], P['wall']
     t0, t1 = theta_range()
     th = np.linspace(t0, t1, nz)
     ph = np.linspace(0, 2 * math.pi, nth, endpoint=False)
@@ -65,7 +70,7 @@ def sphere_shade(kind, nth=720, nz=260):
     zn = (TH - t0) / (t1 - t0)
     d = texture(kind, PH, zn)
     # a thicker, smooth band at each opening: the bottom rim takes the first layers, the top rim the collar
-    band = P['rim_band'] / (R * (t1 - t0))
+    band = P['rim_band'] / (R * (t1 - t0))      # the rim bands keep their size in mm
     rim = np.maximum(geom.smooth01(1 - zn / band), geom.smooth01(1 - (1 - zn) / band))
     wall = t + (P['rim_wall'] - t) * rim
     n = np.stack([np.sin(TH) * np.cos(PH), np.sin(TH) * np.sin(PH), -np.cos(TH)], -1)   # outward normal
@@ -75,14 +80,12 @@ def sphere_shade(kind, nth=720, nz=260):
     return geom.tube_from_grids(outer, inner)
 
 
-def collar():
+def collar(size='m'):
     """Sits on the top opening, its lip inside the shade; the lampholder's shade ring clamps it."""
     C = P['collar']
-    R = P['radius']
-    t0, t1 = theta_range()
-    r_open_inner = P['top_opening_r'] - P['rim_wall'] * math.sin(math.pi - t1) * 0   # opening at the outer rim edge
-    r_in = P['top_opening_r'] - P['rim_wall'] - C['lip_clearance']                   # lip outer radius, inside the rim
-    disc = trimesh.creation.cylinder(radius=P['top_opening_r'] + C['flange'], height=C['thickness'], sections=256)
+    top_r = P['top_opening_r'] * scale_of(size)
+    r_in = top_r - P['rim_wall'] - C['lip_clearance']                               # lip outer radius, inside the rim
+    disc = trimesh.creation.cylinder(radius=top_r + C['flange'], height=C['thickness'], sections=256)
     disc.apply_translation([0, 0, C['thickness'] / 2])
     lip = trimesh.creation.annulus(r_min=r_in - C['lip_wall'], r_max=r_in, height=C['lip_height'] + 0.4, sections=256)
     lip.apply_translation([0, 0, C['thickness'] + C['lip_height'] / 2 - 0.2])
@@ -126,12 +129,12 @@ def overhang_report(m, limit_deg):
     return float(m.area_faces[worse].sum()), float(from_vertical[off & (down > 0)].max(initial=0))
 
 
-def layer_shift(kind, layer=0.2, nth=1440, nz=2000):
+def layer_shift(kind, layer=0.2, nth=1440, nz=2000, size='m'):
     """How far each printed layer sits outside or inside the one below, along the wall, in mm, worst case.
     A shell prints without support while that shift stays well under the wall width: with a 1.2 mm wall
     (three 0.4 mm lines) and 0.2 mm layers, a shift of 0.4 mm still leaves two thirds of each line on the one
     below. This is a geometric estimate, not a slicer result."""
-    R, t = P['radius'], P['wall']
+    R, t = P['sizes'][size], P['wall']
     t0, t1 = theta_range()
     th = np.linspace(t0, t1, nz)
     ph = np.linspace(0, 2 * math.pi, nth, endpoint=False)
@@ -170,7 +173,9 @@ if __name__ == '__main__':
     lines = []
     lim = P['overhang_limit_deg']
     parts = {f'sfera-{k}': sphere_shade(k) for k in P['shapes']}
+    parts.update({f'sfera-{k}-16cm': sphere_shade(k, size='s') for k in P['shapes']})
     parts['inel-dulie'] = collar()
+    parts['inel-dulie-16cm'] = collar('s')
     parts['rozeta-1'] = canopy(1)
     parts['rozeta-3'] = canopy(3)
     parts['test-sfera-margine'] = edge_test_ring()
@@ -184,7 +189,8 @@ if __name__ == '__main__':
                 f'~{m.volume / 1000 * 1.24:5.0f} g PLA (solid)  cel mai abrupt: {worst:4.1f} grade de la verticală'
                 + (f'  ({area:.0f} mm2 peste {lim})' if area > 1 else ''))
         if name.startswith('sfera-'):
-            sh = layer_shift(name.split('-', 1)[1])
+            kind = name.split('-')[1]
+            sh = layer_shift(kind, size='s' if name.endswith('16cm') else 'm')
             line += f'  deplasare max. pe strat 0,2 mm: {sh:.2f} mm (perete {P["wall"]} mm)'
         print(line)
         lines.append(line)

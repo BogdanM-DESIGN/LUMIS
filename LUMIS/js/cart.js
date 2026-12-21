@@ -1,14 +1,18 @@
 // Cart state: pure functions plus a defensive localStorage adapter.
 // A table-lamp line is { product, base, color, ring, qty }; a pendant line is { product, shades, collar, qty }.
 // Photos and file names are never part of a line.
-import { PRODUCTS, BASES, COLORS, RINGS, PENDANTS, SHADES, COLLARS, MAX_QTY, byId } from '../data/catalog.js';
+import { PRODUCTS, BASES, COLORS, RINGS, PENDANTS, SHADES, COLLARS, PSIZES, PCOLORS, CORDS, CANOPIES, LENGTHS, PENDANT_DEFAULTS, MAX_QTY, byId } from '../data/catalog.js';
 
 export const STORAGE_KEY = 'lumis.cart.v1';
 
 const pendantOf = (l) => byId(PENDANTS, l?.product);
 
+// Pendant lines saved before the extra options existed get the defaults.
+const withDefaults = (l) => ({ ...PENDANT_DEFAULTS, ...l });
+const PENDANT_OPTS = [['size', PSIZES], ['color', PCOLORS], ['cord', CORDS], ['canopy', CANOPIES], ['length', LENGTHS]];
+
 export const lineKey = (l) => (pendantOf(l)
-  ? [l.product, l.shades.join('+'), l.collar].join('|')
+  ? [l.product, l.shades.join('+'), l.collar, ...PENDANT_OPTS.map(([k]) => withDefaults(l)[k])].join('|')
   : [l.product, l.base, l.color, l.ring].join('|'));
 
 // Name and price of whatever the line holds, table lamp or pendant.
@@ -19,8 +23,10 @@ const clampQty = (q) => Math.min(MAX_QTY, Math.max(1, Math.floor(Number(q)) || 1
 export function isValidLine(l) {
   const pd = pendantOf(l);
   if (pd) {
+    const d = withDefaults(l);
     return Array.isArray(l.shades) && l.shades.length === pd.lamps && l.shades.every((s) => !!byId(SHADES, s))
-      && !!byId(COLLARS, l.collar) && Number.isFinite(Number(l.qty)) && Number(l.qty) >= 1;
+      && !!byId(COLLARS, l.collar) && PENDANT_OPTS.every(([k, list]) => !!byId(list, d[k]))
+      && Number.isFinite(Number(l.qty)) && Number(l.qty) >= 1;
   }
   return !!l && typeof l === 'object'
     && !!byId(PRODUCTS, l.product) && !!byId(BASES, l.base)
@@ -29,7 +35,7 @@ export function isValidLine(l) {
 }
 
 const clean = (l) => (pendantOf(l)
-  ? { product: l.product, shades: [...l.shades], collar: l.collar, qty: clampQty(l.qty) }
+  ? { product: l.product, shades: [...l.shades], collar: l.collar, ...Object.fromEntries(PENDANT_OPTS.map(([k]) => [k, withDefaults(l)[k]])), qty: clampQty(l.qty) }
   : { product: l.product, base: l.base, color: l.color, ring: l.ring, qty: clampQty(l.qty) });
 
 // Identical configurations merge into one line; the total per line never exceeds MAX_QTY.
@@ -92,7 +98,11 @@ export function exportSelection(lines, now = new Date()) {
     produse: lines.map((l) => (pendantOf(l) ? {
       model: `Lustră ${pendantOf(l).name}`,
       abajururi: l.shades.map((s) => byId(SHADES, s).name),
+      marime: byId(PSIZES, withDefaults(l).size).name,
+      culoare: byId(PCOLORS, withDefaults(l).color).name,
       inel: byId(COLLARS, l.collar).name,
+      cablu: `${byId(CORDS, withDefaults(l).cord).name}, ${byId(LENGTHS, withDefaults(l).length).name}`,
+      rozeta: byId(CANOPIES, withDefaults(l).canopy).name,
       cantitate: l.qty
     } : {
       model: byId(PRODUCTS, l.product).name,

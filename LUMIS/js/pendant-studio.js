@@ -36,34 +36,42 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
 
   const pla = new THREE.MeshPhysicalMaterial({ color: 0xF1EDE6, roughness: 0.8, sheen: 0.5, sheenRoughness: 0.8, sheenColor: 0xffffff, side: THREE.DoubleSide });
   const glow = { value: 0 };
+  const glowTint = new THREE.Color(1.0, 0.69, 0.40);
+  const tintU = { value: glowTint };
   pla.onBeforeCompile = (s) => {
     s.uniforms.uGlow = glow;
-    s.fragmentShader = 'uniform float uGlow;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    s.uniforms.uTint = tintU;
+    s.fragmentShader = 'uniform float uGlow;\nuniform vec3 uTint;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float facing = abs(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0)));
-      totalEmissiveRadiance = vec3(1.0, 0.69, 0.40) * uGlow * mix(0.5, 1.2, pow(facing, 0.9));`);
+      totalEmissiveRadiance = uTint * uGlow * mix(0.5, 1.2, pow(facing, 0.9));`);
   };
   const collarMat = new THREE.MeshStandardMaterial({ color: 0xC9AE7C, roughness: 0.42, metalness: 0.55 });
   const cordMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.55 });
   const canopyMat = new THREE.MeshStandardMaterial({ color: 0xF4F1EC, roughness: 0.9 });
 
   const geoCache = {};
-  const shadeGeo = (kind) => {
-    if (geoCache[kind]) return geoCache[kind];
-    const s = shadeSurface(kind, 300, 110);
+  const shadeGeo = (kind, size = 'm') => {
+    const key = `${kind}-${size}`;
+    if (geoCache[key]) return geoCache[key];
+    const s = shadeSurface(kind, 300, 110, size);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(s.positions, 3));
     g.setIndex(new THREE.BufferAttribute(s.indices, 1));
     g.computeVertexNormals();
     g.userData.height = s.height;
-    return (geoCache[kind] = g);
+    return (geoCache[key] = g);
   };
-  const collarR = PENDANT.top_opening_r + PENDANT.collar.flange;
-  const collarGeo = new THREE.CylinderGeometry(collarR, collarR, PENDANT.collar.thickness, 64);
+  const collarGeos = {};
+  const collarGeo = (size) => {
+    if (collarGeos[size]) return collarGeos[size];
+    const r = PENDANT.top_opening_r * PENDANT.sizes[size] / PENDANT.radius + PENDANT.collar.flange;
+    return (collarGeos[size] = new THREE.CylinderGeometry(r, r, PENDANT.collar.thickness, 64));
+  };
 
   const rig = new THREE.Group();
   scene.add(rig);
   let lights = [];
-  let state = { shades: ['twist'], collar: '#C9AE7C', lit: false, layout: 'trepte' };
+  let state = { shades: ['twist'], collar: '#C9AE7C', lit: false, layout: 'trepte', size: 'm', color: '#F1EDE6', cord: '#161616', canopy: '#F3F0EB' };
   let spin = 0, target = 0, dragging = false, lastX = 0, raf = 0, frame = { ceiling: 1200, lampsTop: 700, width: 380 };
 
   function build() {
@@ -76,12 +84,12 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
     state.shades.forEach((kind, i) => {
       const [x, z, y] = slots[i];
       const g = new THREE.Group();
-      const geo = shadeGeo(kind);
+      const geo = shadeGeo(kind, state.size);
       const shade = new THREE.Mesh(geo, pla);
       shade.rotation.y = i * 1.7;
       g.add(shade);
       const h = geo.userData.height;
-      const collar = new THREE.Mesh(collarGeo, collarMat);
+      const collar = new THREE.Mesh(collarGeo(state.size), collarMat);
       collar.position.y = h + PENDANT.collar.thickness / 2;
       g.add(collar);
       const len = ceiling - (y + h + PENDANT.collar.thickness);
@@ -98,7 +106,7 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
     const can = new THREE.Mesh(new THREE.CylinderGeometry(CANOPY_R[n], CANOPY_R[n], 30, 96), canopyMat);
     can.position.y = ceiling - 15;
     rig.add(can);
-    const sphereH = shadeGeo(state.shades[0]).userData.height;
+    const sphereH = shadeGeo(state.shades[0], state.size).userData.height;
     frame = { ceiling, lampsTop: top + sphereH + 40, width: n === 3 ? 380 : 230 };
     applyLight();
   }
@@ -107,7 +115,11 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
     const on = state.lit;
     scene.background = new THREE.Color(on ? NIGHT_BG : DAY_BG);
     glow.value = on ? 1.05 : 0;
-    pla.color.set(on ? 0xE9DFD2 : 0xF1EDE6);
+    const shadeCol = new THREE.Color(state.color);
+    pla.color.copy(on ? shadeCol.clone().multiplyScalar(0.92) : shadeCol);
+    glowTint.copy(new THREE.Color(1.0, 0.69, 0.40).lerp(shadeCol, 0.45));
+    cordMat.color.set(state.cord);
+    canopyMat.color.set(state.canopy);
     hemi.intensity = on ? 0.18 : 1.1;
     key.intensity = on ? 0 : 2.2;
     fill.intensity = on ? 0 : 0.5;
@@ -159,7 +171,7 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
 
   return {
     set(next) {
-      const rebuild = next.shades && (next.shades.join() !== state.shades.join()) || (next.layout && next.layout !== state.layout);
+      const rebuild = (next.shades && next.shades.join() !== state.shades.join()) || (next.layout && next.layout !== state.layout) || (next.size && next.size !== state.size);
       state = { ...state, ...next };
       if (rebuild) build(); else applyLight();
       queue();

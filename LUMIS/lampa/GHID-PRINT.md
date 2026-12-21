@@ -67,10 +67,10 @@ Rezultatul e un fișier `.3mf` de aproximativ 25 MB. Peretele are între 0,8 mm 
 Pentru o lampă de prezentare (pozele reale pentru site și reclame), printează litofania cu imaginea-exemplu:
 
 ```
-python lampa/litofanie.py lampa/mostra/familie.png --asezare imprejur -o abajur-litofanie-familie.3mf
+python lampa/litofanie.py lampa/mostra/pisica.png --asezare fata -o abajur-litofanie-exemplu.3mf
 ```
 
-Imaginea-exemplu (`lampa/mostra/familie.png`, desenată de `lampa/mostra/familie.py`) e o ilustrație cu siluete, nu o fotografie cu oameni reali, deci se poate arăta liber. Pe site, aceeași imagine apare în randări (`lampa/mostra/randari.py` o pune pe abajur în locul peisajului montan). Când ai o fotografie reală de familie pe care ai voie s-o folosești, o poți pune în loc.
+Imaginea-exemplu (`lampa/mostra/pisica.png`) e fotografia „Chelsea” a lui Stefan van der Walt, publicată fără restricții de drepturi (CC0) împreună cu biblioteca scikit-image; e mărită de 3 ori pentru print. Pe site, aceeași imagine apare în randări (`lampa/mostra/randari.py` o pune pe abajur) și în configuratorul 3D. Când ai o fotografie reală pe care ai voie s-o folosești (a ta, de familie), o poți pune în loc.
 
 Fotografia clientului se șterge după print, conform politicii de confidențialitate, care trebuie încă scrisă.
 

@@ -15,23 +15,40 @@
 <a class="skip" href="#colectie">Sari la colecție</a>
 
 <header class="bar">
-  <a class="bar-link" href="#colectie" data-go="colectie">Colecție</a>
+  <div class="bar-left">
+    <button class="icon-btn" type="button" id="menuBtn" aria-expanded="false" aria-controls="menu" aria-label="Meniu">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <nav class="menu" id="menu" hidden aria-label="Meniu">
+      <a href="#colectie" data-go="colectie" data-filter-go="pendant">Lustre</a>
+      <a href="#colectie" data-go="colectie" data-filter-go="lamp">Lămpi de masă</a>
+      <a href="#personalizare" data-go="personalizare">Litofanie cu fotografia ta</a>
+      <a href="#lumina" data-go="lumina">Lumina potrivită</a>
+      <a href="#atelier" data-go="atelier">Făcută în România</a>
+    </nav>
+  </div>
   <a class="wordmark" href="#top" data-go="top" aria-label="LUMIS, începutul paginii">LUMIS</a>
+  <div class="bar-right">
+  <button class="icon-btn fav-btn" type="button" id="favBtn" aria-label="Favorite, 0 lămpi" aria-pressed="false">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+    <span class="fav-count" id="favCount" hidden>0</span>
+  </button>
   <button class="cart" type="button" id="cartBtn" aria-haspopup="dialog" aria-controls="cartDlg">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3L5 8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>
     <span class="cart-label">Coș</span><span class="cart-count" id="cartCount">0</span>
   </button>
+  </div>
 </header>
 
 <main id="top">
   <p class="lede wrap">Lustre și lămpi printate 3D la comandă și asamblate manual în România. Forme cu textură, care ziua sunt obiecte de privit, iar seara se aprind cald.</p>
 
-  <section class="hero wrap" aria-labelledby="h-hero">
+  <section class="hero hero-full" aria-labelledby="h-hero">
     <div class="hero-card">
       <picture>
-        <source media="(max-aspect-ratio: 4/5)" srcset="img/lustra-hero-mobil-640.webp 640w, img/lustra-hero-mobil-1024.webp 1024w" sizes="100vw" width="1024" height="1536">
-        <img src="img/lustra-hero-desktop-1920.webp" srcset="img/lustra-hero-desktop-1280.webp 1280w, img/lustra-hero-desktop-1920.webp 1920w" sizes="100vw" width="1920" height="1100" fetchpriority="high" decoding="async"
-          alt="Randare: lustra Trio, cu trei sfere Ribbed, Twist și Wave aprinse seara, pe un perete cald">
+        <source media="(max-aspect-ratio: 4/5)" srcset="img/lustra-hero-mobil-750.webp 750w, img/lustra-hero-mobil-1200.webp 1200w" sizes="100vw" width="1200" height="1800">
+        <img src="img/lustra-hero-desktop-2560.webp" srcset="img/lustra-hero-desktop-1600.webp 1600w, img/lustra-hero-desktop-2560.webp 2560w" sizes="100vw" width="2560" height="1440" fetchpriority="high" decoding="async"
+          alt="Randare: lustra Trio, cu sferele Ribbed, Twist și Wave aprinse seara într-un living">
       </picture>
       <div class="hero-text">
         <h1 id="h-hero">Lumină, în forme</h1>
@@ -44,6 +61,13 @@
     </div>
   </section>
 
+  <ul class="promises wrap" aria-label="Pe scurt">
+    <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40h32M12 40V18l12-10 12 10v22"/><path d="M20 40V28h8v12"/></svg><div><h3>Printată la comandă</h3><p>În România, după ce o configurezi.</p></div></li>
+    <li><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="22" r="12"/><path d="M24 4v4M24 36v8M6 22h4M38 22h4"/></svg><div><h3>Configurator 3D</h3><p>Vezi lustra din toate părțile, ziua și seara.</p></div></li>
+    <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 30a10 10 0 1 1 12 0v4H18z"/><path d="M19 39h10M21 43h6"/></svg><div><h3>Bec E27 la alegere</h3><p>Cald, neutru sau smart, doar LED.</p></div></li>
+    <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="12" width="32" height="24" rx="3"/><circle cx="24" cy="24" r="6"/><path d="M8 18h6"/></svg><div><h3>Fotografia rămâne la tine</h3><p>Previzualizarea se face în browser.</p></div></li>
+  </ul>
+
   <section class="collection wrap" id="colectie" aria-labelledby="h-col">
     <div class="sec-head">
       <h2 class="h2" id="h-col">Găsește-ți lampa</h2>
@@ -53,15 +77,36 @@
       <button type="button" data-filter="toate" aria-pressed="true">Toate</button>
       <button type="button" data-filter="pendant" aria-pressed="false">Lustre</button>
       <button type="button" data-filter="lamp" aria-pressed="false">Lămpi de masă</button>
+      <button type="button" data-filter="living" aria-pressed="false">Living</button>
+      <button type="button" data-filter="dining" aria-pressed="false">Dining</button>
+      <button type="button" data-filter="dormitor" aria-pressed="false">Dormitor</button>
       <button type="button" data-filter="foto" aria-pressed="false">Cu fotografia ta</button>
+      <button type="button" data-filter="fav" aria-pressed="false" hidden id="favFilter">Favorite</button>
     </div>
     <ul class="cards" id="grid"></ul>
+    <p class="empty-fav" id="favEmpty" hidden>Încă nu ai favorite. Atinge inima de pe o lampă ca s-o păstrezi aici.</p>
+  </section>
+
+  <section class="kelvin wrap" id="lumina" aria-labelledby="h-k">
+    <div class="k-media">
+      <img id="kImg" src="img/lustra-k2700-1600.webp" srcset="img/lustra-k2700-800.webp 800w, img/lustra-k2700-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 46vw" width="1600" height="2000" loading="lazy" decoding="async" alt="Randare: Sfera Twist aprinsă seara cu un bec cald, 2700 K">
+      <div class="k-switch" role="group" aria-label="Temperatura becului" id="kSwitch"></div>
+      <span class="render-tag">Randare</span>
+    </div>
+    <div class="k-copy">
+      <h2 class="h2" id="h-k">De la lumină caldă la lumină de lucru</h2>
+      <p class="subline">Sferele au dulie E27, așa că lumina o alegi din bec. Aceeași lustră poate fi caldă seara în dormitor sau mai albă deasupra biroului.</p>
+      <ul class="feat-list">
+        <li><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="9"/><circle cx="24" cy="24" r="3"/></svg><div><h3>Lumină difuză</h3><p>Peretele printat împrăștie lumina, iar textura apare în tonuri diferite când e aprinsă.</p></div></li>
+        <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 30a10 10 0 1 1 12 0v4H18z"/><path d="M19 39h10M21 43h6"/></svg><div><h3>Alegi becul</h3><p>Orice bec LED E27: cald, neutru, rece sau smart, cu intensitate reglabilă. Recomandăm cel mult 9 W.</p></div></li>
+      </ul>
+    </div>
   </section>
 
   <section class="features wrap" aria-labelledby="h-feat">
     <div class="feat-card">
       <span class="render-tag">Randare</span>
-      <img src="img/lustra-trio-zi-1160.webp" srcset="img/lustra-trio-zi-640.webp 640w, img/lustra-trio-zi-1160.webp 1160w" sizes="(max-width: 900px) 92vw, 46vw" width="1160" height="1450" loading="lazy" decoding="async" alt="Randare: lustra Trio ziua, cu umbra unei ferestre pe perete">
+      <img src="img/lustra-trio-dining-zi-1600.webp" srcset="img/lustra-trio-dining-zi-800.webp 800w, img/lustra-trio-dining-zi-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 46vw" width="1600" height="2000" loading="lazy" decoding="async" alt="Randare: lustra Trio deasupra unei mese de stejar, ziua">
     </div>
     <div class="feat-copy">
       <h2 class="h2" id="h-feat">Compune-ți lustra</h2>
@@ -78,20 +123,20 @@
   <section class="daynight wrap" aria-labelledby="h-dn">
     <div class="dn-copy">
       <h2 class="h2" id="h-dn">Ziua, textură. Seara, lumină caldă.</h2>
-      <p class="subline">Trage de linie ca să vezi aceeași sferă stinsă și aprinsă.</p>
+      <p class="subline">Trage de linie ca să vezi aceeași lustră ziua și seara.</p>
     </div>
     <div class="compare" id="compareP">
-      <img src="img/lustra-twist-seara-1160.webp" srcset="img/lustra-twist-seara-640.webp 640w, img/lustra-twist-seara-1160.webp 1160w" sizes="(max-width: 900px) 92vw, 60vw" width="1160" height="1450" loading="lazy" decoding="async" alt="Randare: sfera Twist aprinsă, seara">
-      <div class="top"><img src="img/lustra-twist-zi-1160.webp" srcset="img/lustra-twist-zi-640.webp 640w, img/lustra-twist-zi-1160.webp 1160w" sizes="(max-width: 900px) 92vw, 60vw" width="1160" height="1450" loading="lazy" decoding="async" alt="Aceeași sferă Twist stinsă, ziua"></div>
+      <img src="img/lustra-trio-living-seara-1600.webp" srcset="img/lustra-trio-living-seara-800.webp 800w, img/lustra-trio-living-seara-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 60vw" width="1600" height="2000" loading="lazy" decoding="async" alt="Randare: lustra Trio aprinsă seara, în living">
+      <div class="top"><img src="img/lustra-trio-living-zi-1600.webp" srcset="img/lustra-trio-living-zi-800.webp 800w, img/lustra-trio-living-zi-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 60vw" width="1600" height="2000" loading="lazy" decoding="async" alt="Aceeași lustră Trio stinsă, ziua"></div>
       <span class="chip glass l" aria-hidden="true">Ziua</span><span class="chip glass r" aria-hidden="true">Seara</span>
-      <input type="range" min="0" max="100" value="50" id="compareRangeP" aria-label="Glisează între sfera stinsă, ziua, și aprinsă, seara">
+      <input type="range" min="0" max="100" value="50" id="compareRangeP" aria-label="Glisează între lustra stinsă, ziua, și aprinsă, seara">
       <div class="compare-line" aria-hidden="true"><span class="knob glass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
     </div>
   </section>
   <section class="personal wrap" id="personalizare" aria-labelledby="h-per">
     <div class="compare" id="compare">
-      <img src="img/litofanie-seara-1160.webp" srcset="img/litofanie-seara-640.webp 640w, img/litofanie-seara-1160.webp 1160w" sizes="(max-width: 900px) 92vw, 46vw" width="1161" height="1355" loading="lazy" decoding="async" alt="Randare: litofania aprinsă, cu o familie pe plajă la apus vizibilă prin abajur">
-      <div class="top"><img src="img/litofanie-zi-1160.webp" srcset="img/litofanie-zi-640.webp 640w, img/litofanie-zi-1160.webp 1160w" sizes="(max-width: 900px) 92vw, 46vw" width="1161" height="1355" loading="lazy" decoding="async" alt="Aceeași litofanie stinsă, ziua: abajurul pare alb, iar familia se ghicește doar în relief"></div>
+      <img src="img/litofanie-seara-1160.webp" srcset="img/litofanie-seara-640.webp 640w, img/litofanie-seara-1160.webp 1160w" sizes="(max-width: 900px) 92vw, 46vw" width="1161" height="1355" loading="lazy" decoding="async" alt="Randare: litofania aprinsă, cu fotografia unei pisici vizibilă prin abajur">
+      <div class="top"><img src="img/litofanie-zi-1160.webp" srcset="img/litofanie-zi-640.webp 640w, img/litofanie-zi-1160.webp 1160w" sizes="(max-width: 900px) 92vw, 46vw" width="1161" height="1355" loading="lazy" decoding="async" alt="Aceeași litofanie stinsă, ziua: abajurul pare alb, iar fotografia se ghicește doar în relief"></div>
       <span class="chip glass l" aria-hidden="true">Stinsă</span><span class="chip glass r" aria-hidden="true">Aprinsă</span>
       <input type="range" min="0" max="100" value="50" id="compareRange" aria-label="Glisează între litofania stinsă și aprinsă">
       <div class="compare-line" aria-hidden="true"><span class="knob glass"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
@@ -99,7 +144,7 @@
     <div class="personal-copy">
       <p class="eyebrow">Litofanie</p>
       <h2 class="h2" id="h-per">Fotografia ta, ascunsă în lumină</h2>
-      <p class="subline">Alegi o fotografie cu oamenii tăi: copiii, părinții, bunicii, o zi la mare. O transformăm într-un abajur cu pereți de grosimi diferite: ziua pare un relief alb, iar seara, aprins, îți arată fotografia în lumină caldă.</p>
+      <p class="subline">Alegi o fotografie cu cei dragi: copiii, părinții, bunicii, animalul tău de companie. O transformăm într-un abajur cu pereți de grosimi diferite: ziua pare un relief alb, iar seara, aprins, îți arată fotografia în lumină caldă.</p>
       <ol class="steps">
         <li><span class="n">01</span><div><h3>Alegi fotografia și finisajele</h3><p>Încarcă o fotografie și vezi-o imediat pe lampă, în 3D, stinsă și aprinsă. Apoi alege soclul, culoarea și inelul.</p></div></li>
         <li><span class="n">02</span><div><h3>Verifici înainte de printare</h3><p>Fotografia se pregătește pentru litofanie. Previzualizarea finală se aprobă pe e-mail înainte de printare.</p></div></li>
@@ -114,9 +159,14 @@
   </section>
 
 
+  <section class="statement wrap" aria-label="Cum lucrăm">
+    <p>Nu ținem stocuri: fiecare lampă se printează după ce o comanzi, cu forma, textura și culorile alese de tine. Abajururile se schimbă fără unelte, așa că lampa se poate schimba odată cu camera.</p>
+    <span class="rule" aria-hidden="true"></span>
+  </section>
+
   <section class="maker wrap" id="atelier" aria-labelledby="h-atl">
     <div class="maker-card">
-      <img src="img/lustra-trio-seara-1160.webp" srcset="img/lustra-trio-seara-640.webp 640w, img/lustra-trio-seara-1160.webp 1160w" sizes="(max-width: 900px) 92vw, 80vw" width="1160" height="1450" loading="lazy" decoding="async" alt="">
+      <img src="img/lustra-hero-desktop-1600.webp" srcset="img/lustra-hero-desktop-1600.webp 1600w, img/lustra-hero-desktop-2560.webp 2560w" sizes="(max-width: 900px) 92vw, 90vw" width="2560" height="1440" loading="lazy" decoding="async" alt="">
       <div class="maker-copy">
         <h2 class="h2" id="h-atl">Făcută în România</h2>
         <p>De la fișier până la cutie, fiecare lampă LUMIS se printează, se verifică și se asamblează într-un atelier mic din România. Colecția este în pregătire: imaginile de pe site sunt randări, până avem fotografii ale lămpilor printate.</p>
@@ -261,10 +311,27 @@
       <h2 class="title" id="lName">Lustra Trio</h2>
       <div class="price-row"><p class="price" id="lPrice">Preț la lansare</p></div>
       <p class="body" id="lLong"></p>
-      <fieldset><legend>Compoziție</legend><div class="seg opts" id="lOptComp"></div></fieldset>
-      <fieldset><legend>Abajururi</legend><div class="shades" id="lShades"></div></fieldset>
-      <fieldset id="lLayoutField"><legend>Înălțimi</legend><div class="seg opts" id="lOptLayout"></div></fieldset>
-      <fieldset><legend>Inel · <span class="val" id="lVCollar"></span></legend><div class="swatches" id="lOptCollar"></div></fieldset>
+      <p class="lmeta" id="lMeta"></p>
+      <div class="ltabs" role="tablist" aria-label="Personalizare">
+        <button type="button" role="tab" id="ltab-comp" aria-controls="lpanel-comp" aria-selected="true">Stil și mărime</button>
+        <button type="button" role="tab" id="ltab-shades" aria-controls="lpanel-shades" aria-selected="false">Abajururi</button>
+        <button type="button" role="tab" id="ltab-collar" aria-controls="lpanel-collar" aria-selected="false">Detalii</button>
+      </div>
+      <div class="lpanel" id="lpanel-comp" role="tabpanel" aria-labelledby="ltab-comp">
+        <fieldset><legend>Câte sfere</legend><div class="seg opts" id="lOptComp"></div></fieldset>
+        <fieldset><legend>Mărimea sferei</legend><div class="seg opts" id="lOptSize"></div><p class="fine" id="lSizeNote"></p></fieldset>
+        <fieldset id="lLayoutField"><legend>Înălțimi</legend><div class="seg opts" id="lOptLayout"></div></fieldset>
+      </div>
+      <div class="lpanel" id="lpanel-shades" role="tabpanel" aria-labelledby="ltab-shades" hidden>
+        <fieldset><legend>Textura fiecărei sfere</legend><div class="shades" id="lShades"></div></fieldset>
+        <fieldset><legend>Culoarea abajurului · <span class="val" id="lVColor"></span></legend><div class="swatches" id="lOptColor"></div></fieldset>
+      </div>
+      <div class="lpanel" id="lpanel-collar" role="tabpanel" aria-labelledby="ltab-collar" hidden>
+        <fieldset><legend>Inel · <span class="val" id="lVCollar"></span></legend><div class="swatches" id="lOptCollar"></div></fieldset>
+        <fieldset><legend>Cablu · <span class="val" id="lVCord"></span></legend><div class="swatches" id="lOptCord"></div></fieldset>
+        <fieldset><legend>Lungimea cablului</legend><div class="seg opts" id="lOptLength"></div><p class="fine" id="lLengthNote"></p></fieldset>
+        <fieldset><legend>Rozetă · <span class="val" id="lVCanopy"></span></legend><div class="swatches" id="lOptCanopy"></div></fieldset>
+      </div>
       <div class="sumcard">
         <p class="sum-h">Selecția ta</p>
         <p class="sum-l" id="lSummary"></p>

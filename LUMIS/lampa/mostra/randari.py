@@ -1,4 +1,5 @@
-"""Puts the sample picture onto the lithophane shade in the site's renders.
+"""Puts the sample picture (pisica.png: "Chelsea" by Stefan van der Walt, CC0, from scikit-image)
+onto the lithophane shade in the site's renders.
 
 The renders were made with a mountain landscape on the shade. This script removes it and wraps
 the new lithophane map around the same cylinder, lit (light through the wall, thin = bright)
@@ -24,9 +25,9 @@ LITHO = geom.SPEC['shade']['shapes']['litho']
 K = 0.85          # 1/mm: how fast light dims through the wall; renders, so tuned for a readable picture
 
 
-def lithophane_map(src):
+def lithophane_map(src, mode='front'):
     with Image.open(src) as im:
-        v = litofanie.litho_map(im.convert('RGB'), 'wrap')
+        v = litofanie.litho_map(im.convert('RGB'), mode)
     return v.astype(np.float32) / 255.0                       # 1 = thinnest wall
 
 
@@ -133,7 +134,7 @@ def save_sizes(img, stem, widths):
 
 
 if __name__ == '__main__':
-    src = HERE / 'familie.png'
+    src = HERE / 'pisica.png'
     vmap = lithophane_map(src)
     # the old sample's sky sat at about this value of the map; the light field was measured through it
     REF_V = 0.78

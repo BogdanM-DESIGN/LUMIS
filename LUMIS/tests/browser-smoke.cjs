@@ -41,7 +41,12 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
   const shown = await page.$$eval('.card', (els) => els.filter((e) => !e.hidden).map((e) => e.dataset.tags));
   await page.evaluate(() => document.querySelector('[data-filter="toate"]').click());
   const all = await page.$$eval('.card', (els) => els.filter((e) => !e.hidden).length);
-  check('filters show only pendants, then all', shown.length === 4 && shown.every((t) => t === 'pendant') && all === 8, JSON.stringify(shown));
+  await page.evaluate(() => document.querySelector('[data-filter="dormitor"]').click());
+  const bed = await page.$$eval('.card', (els) => els.filter((e) => !e.hidden).map((e) => e.dataset.tags));
+  await page.evaluate(() => document.querySelector('[data-filter="toate"]').click());
+  check('filters show only pendants or one room, then all',
+    shown.length === 4 && shown.every((t) => t.split(' ').includes('pendant')) && bed.length > 0 && bed.every((t) => t.split(' ').includes('dormitor')) && all === 8,
+    JSON.stringify({ shown, bed }));
 
   // pendant sheet: the 3D preview starts and a Trio goes into the cart with its three shades
   await page.evaluate(() => { localStorage.clear(); });

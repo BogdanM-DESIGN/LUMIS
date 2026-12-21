@@ -36,9 +36,10 @@ export function texture(kind, ph, zn) {
 }
 
 // Outer surface only (what the website shows), y up, y = 0 at the bottom opening.
+// size: 'm' (Ø 20 cm) or 's' (Ø 16 cm); the openings scale with the sphere, the texture depth stays in mm.
 // Returns { positions: Float32Array, indices: Uint32Array, height }.
-export function shadeSurface(kind, nth = 360, nz = 120) {
-  const R = P.radius;
+export function shadeSurface(kind, nth = 360, nz = 120, size = 'm') {
+  const R = P.sizes[size];
   const [t0, t1] = thetaRange();
   const cy = R * Math.cos(t0);
   const pos = new Float32Array(nth * nz * 3);

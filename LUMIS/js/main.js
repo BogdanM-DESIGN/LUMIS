@@ -1,4 +1,4 @@
-import { PRODUCTS, BASES, COLORS, RINGS, SPECS, ATELIER, MAX_QTY, CURRENCY, PENDANTS, SHADES, COLLARS, CARDS, PENDANT_IMAGES, byId } from '../data/catalog.js';
+import { PRODUCTS, BASES, COLORS, RINGS, SPECS, ATELIER, MAX_QTY, CURRENCY, PENDANTS, SHADES, COLLARS, CARDS, PENDANT_IMAGES, KELVIN, byId } from '../data/catalog.js';
 import { initPendants } from './lustra.js';
 import * as Cart from './cart.js';
 import { linkHash, parseLink } from './links.js';
@@ -107,36 +107,111 @@ $('#atelierList').innerHTML = ATELIER.map((a) => `<li>
 /* ---------- collection, rendered from the catalogue: pendants and table lamps, one list ---------- */
 const grid = $('#grid');
 const tune = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="15" r="2" fill="currentColor"/><circle cx="12" cy="8" r="2" fill="currentColor"/><circle cx="19" cy="13" r="2" fill="currentColor"/></svg>';
+const heart = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+const cardId = (c) => (c.kind === 'pendant' ? `${c.product}-${c.shades.join('-')}` : c.product);
 grid.innerHTML = CARDS.map((c) => {
   const lamp = c.kind === 'lamp' ? byId(PRODUCTS, c.product) : null;
   const images = lamp ? lamp.images : c.images;
   const alt = lamp ? `${lamp.photoAlt}, ${lamp.personal ? 'aprinsă, seara' : 'ziua'}` : c.alt;
   const main = lamp && lamp.personal ? images.night : images.day;
-  const tags = c.kind === 'pendant' ? 'pendant' : `lamp${lamp.personal ? ' foto' : ''}`;
+  const tags = [c.kind === 'pendant' ? 'pendant' : 'lamp', ...(lamp && lamp.personal ? ['foto'] : []), ...(c.rooms || [])].join(' ');
   const open = c.kind === 'pendant'
     ? `data-pendant="${c.product}" data-shades="${c.shades.join(',')}"`
     : `data-open="${c.product}"`;
   const price = priceText((lamp || byId(PENDANTS, c.product)).price);
+  const label = `${c.name} ${c.sub}`;
   return `
-  <li class="card" data-tags="${tags}">
-    <button class="card-open" type="button" ${open} aria-label="Personalizează ${esc(c.name)} ${esc(c.sub)}">
+  <li class="card" data-tags="${tags}" data-fav-id="${cardId(c)}">
+    <button class="card-open" type="button" ${open} aria-label="Personalizează ${esc(label)}">
       <span class="card-media">
-        <img src="${main.src}" srcset="${main.srcset}" sizes="(max-width: 700px) 92vw, (max-width: 1200px) 46vw, 31vw" width="1160" height="1450" loading="lazy" decoding="async" alt="Randare: ${esc(alt)}">
+        <img src="${main.src}" srcset="${main.srcset}" sizes="(max-width: 700px) 96vw, (max-width: 1200px) 48vw, 32vw" width="1600" height="2000" loading="lazy" decoding="async" alt="Randare: ${esc(alt)}">
       </span>
       <span class="pill glass-dark">${tune}<span>Personalizează</span></span>
       ${lamp && lamp.personal ? '<span class="tag">Cu fotografia ta</span>' : ''}
     </button>
+    <button class="heart" type="button" aria-pressed="false" aria-label="Adaugă ${esc(label)} la favorite">${heart}</button>
     <div class="card-row"><span><b>${esc(c.name)}</b> ${esc(c.sub)}</span><span>${price}</span></div>
   </li>`;
 }).join('');
 const filters = $('#filters');
+function applyFilter(f) {
+  $$('[data-filter]', filters).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filter === f)));
+  let shown = 0;
+  $$('.card', grid).forEach((li) => {
+    const on = f === 'toate' || (f === 'fav' ? favs.has(li.dataset.favId) : li.dataset.tags.split(' ').includes(f));
+    li.hidden = !on; if (on) shown++;
+  });
+  $('#favEmpty').hidden = !(f === 'fav' && shown === 0);
+}
 filters?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-filter]');
-  if (!b) return;
-  $$('[data-filter]', filters).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  const f = b.dataset.filter;
-  $$('.card', grid).forEach((li) => { li.hidden = f !== 'toate' && !li.dataset.tags.split(' ').includes(f); });
+  if (b) applyFilter(b.dataset.filter);
 });
+
+/* ---------- favourites: hearts on the cards, kept only in this browser ---------- */
+const FAV_KEY = 'lumis.fav.v1';
+let favs = new Set();
+try { favs = new Set(JSON.parse(storage?.getItem(FAV_KEY) || '[]').filter((x) => typeof x === 'string')); } catch { favs = new Set(); }
+function paintFavs() {
+  $$('.card', grid).forEach((li) => {
+    const on = favs.has(li.dataset.favId), b = $('.heart', li);
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', `${on ? 'Scoate' : 'Adaugă'} ${$('.card-row b', li).textContent} ${on ? 'de la' : 'la'} favorite`);
+  });
+  const n = favs.size;
+  $('#favCount').textContent = n; $('#favCount').hidden = n === 0;
+  $('#favBtn').setAttribute('aria-label', `Favorite, ${n} ${n === 1 ? 'lampă' : 'lămpi'}`);
+  $('#favFilter').hidden = n === 0 && $('#favFilter').getAttribute('aria-pressed') !== 'true';
+  try { storage?.setItem(FAV_KEY, JSON.stringify([...favs])); } catch { /* private mode */ }
+}
+grid.addEventListener('click', (e) => {
+  const b = e.target.closest('.heart');
+  if (!b) return;
+  const id = b.closest('.card').dataset.favId;
+  if (favs.has(id)) favs.delete(id); else favs.add(id);
+  paintFavs();
+  if (!reduce()) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+});
+$('#favBtn').addEventListener('click', () => {
+  $('#favFilter').hidden = false;
+  applyFilter('fav');
+  goTo('colectie');
+});
+paintFavs();
+
+/* ---------- menu ---------- */
+const menuBtn = $('#menuBtn'), menu = $('#menu');
+const setMenu = (open) => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); };
+menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+menu.addEventListener('click', (e) => {
+  const a = e.target.closest('a');
+  if (!a) return;
+  if (a.dataset.filterGo) applyFilter(a.dataset.filterGo);
+  setMenu(false);
+});
+document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.bar-left')) setMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
+
+/* ---------- light: the same Sfera with three bulbs ---------- */
+const kSwitch = $('#kSwitch'), kImg = $('#kImg');
+if (kSwitch) {
+  kSwitch.innerHTML = KELVIN.map((k, i) => `<button type="button" data-k="${k.id}" aria-pressed="${i === 0}"><b>${esc(k.name)}</b><small>${esc(k.k)}</small></button>`).join('');
+  kSwitch.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-k]');
+    if (!b) return;
+    const k = KELVIN.find((x) => x.id === b.dataset.k);
+    $$('[data-k]', kSwitch).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const swap = () => { kImg.srcset = k.img.srcset; kImg.src = k.img.src; kImg.alt = `Randare: Sfera Twist aprinsă seara cu un bec ${k.name.toLowerCase()}, ${k.k}`; };
+    if (reduce() || !kImg.animate) { swap(); return; }
+    kImg.animate([{ opacity: 1 }, { opacity: 0.25 }], { duration: 160, fill: 'forwards' }).onfinish = () => {
+      swap();
+      const show = () => kImg.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 380, fill: 'forwards' });
+      if (kImg.complete) show(); else kImg.addEventListener('load', show, { once: true });
+    };
+  });
+  // preload the other two so the switch is instant
+  KELVIN.slice(1).forEach((k) => { const i = new Image(); i.decoding = 'async'; i.srcset = k.img.srcset; i.sizes = kImg.sizes; });
+}
 
 /* ---------- lithophane compare slider ---------- */
 const compare = $('#compare'), range = $('#compareRange');

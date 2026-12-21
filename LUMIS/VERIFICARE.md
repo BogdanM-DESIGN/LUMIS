@@ -27,7 +27,7 @@ Data: 26 octombrie 2026.
 
 ## Actualizarea din 21 decembrie 2026
 
-- Imaginea-exemplu a litofaniei e acum o familie pe plajă la apus (siluete desenate de `lampa/mostra/familie.py`, nu o fotografie cu oameni reali), în locul peisajului montan. A fost pusă pe abajur în randările Litofanie (zi și seară), camera de seară și panorama de deschidere (desktop și telefon) de `lampa/mostra/randari.py`. Randările originale sunt păstrate în `lampa/mostra/originale/`. **Rămân randări**, etichetate ca atare.
+- Imaginea-exemplu a litofaniei a fost întâi o familie desenată din siluete (înlocuită tot pe 21 decembrie: arăta artificial); acum e fotografia CC0 a unei pisici, `lampa/mostra/pisica.png`, în locul peisajului montan. A fost pusă pe abajur în randările Litofanie (zi și seară), camera de seară și panorama de deschidere (desktop și telefon) de `lampa/mostra/randari.py`. Randările originale sunt păstrate în `lampa/mostra/originale/`. **Rămân randări**, etichetate ca atare.
 - Butonul „Vezi poza ta pe lampă” (deschidere, personalizare, secțiunea de cadou) deschide Litofania și alegerea fotografiei în același click. Verificat în Chromium headless la 1440 × 900 și 390 × 844: fotografia aleasă apare pe lampa 3D, fără erori în pagină.
 - `node --test` (toate trec), `tests/browser-smoke.cjs` (14/14), `tests/audit-regressions.py` (6/6), `tests/lamp-audit.py` (2/2) au fost rulate după modificări.
 - Piese de test noi (`lampa/teste.py` → `lampa/print/teste/`): gulerul abajurului și partea de sus a soclului Monolit, tăiate din aceeași geometrie, plus o litofanie plată. Sunt solide închise, dintr-o singură bucată. **Nu au fost printate.**

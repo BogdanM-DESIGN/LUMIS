@@ -83,7 +83,7 @@ test('pendant lines are validated, merged and exported', () => {
   assert.equal(lines[0].qty, 3);
   lines = addLine(lines, { product: 'sfera', shades: ['wave'], collar: 'negru' }, 1);
   assert.equal(count(lines), 4);
-  assert.equal(lineKey(lines[0]), 'trio|ribbed+twist+wave|champagne');
+  assert.equal(lineKey(lines[0]), 'trio|ribbed+twist+wave|champagne|m|alb|negru|alb|150');
   const mem = new Map();
   const store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
   assert.ok(persist(store, lines));
@@ -96,4 +96,12 @@ test('pendant lines are validated, merged and exported', () => {
   assert.equal(out.produse[0].model, 'Lustră Trio');
   assert.deepEqual(out.produse[0].abajururi, ['Ribbed', 'Twist', 'Wave']);
   assert.equal(subtotal(lines).unpriced, 4);
+  // the extra options: a different colour or size is a different line; unknown values are rejected
+  let more = addLine([], { ...trio, size: 's', color: 'teracota', cord: 'bej', canopy: 'negru', length: '300' }, 1);
+  more = addLine(more, { ...trio, size: 'm' }, 1);
+  assert.equal(more.length, 2);
+  assert.equal(more[0].color, 'teracota');
+  mem.set(STORAGE_KEY, JSON.stringify([{ ...trio, color: 'mov', qty: 1 }]));
+  assert.deepEqual(restore(store), []);
+  assert.deepEqual(JSON.parse(exportSelection(more)).produse[0].cablu, 'Bej textil, 3 m');
 });

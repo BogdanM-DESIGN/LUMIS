@@ -297,6 +297,11 @@ export const LAMP = {
       "cord_radius_triple": 72.0,
       "screw_hole_d": 4.5,
       "screw_spacing": 64.0
+    },
+    "sizes": {
+      "_": "Outer sphere radius (mm) per size; openings scale with it, the wall stays 1.6 mm.",
+      "m": 100.0,
+      "s": 80.0
     }
   }
 };

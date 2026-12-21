@@ -52,8 +52,8 @@ export const PRODUCTS = [
     long: 'Ziua pare o lampă albă, cu un relief fin pe care abia îl observi. Seara, când o aprinzi, relieful devine fotografia ta. Abajurul are pereți între 0,8 și 3 mm: lumina trece ușor prin zonele subțiri și greu prin cele groase, așa că apar luminile, umbrele și detaliile imaginii. O amintire care stă discret pe noptieră și se arată când vrei tu.',
     off: 'Un abajur alb, cu un relief fin în care fotografia abia se ghicește.',
     on: 'Fotografia apare în lumină caldă, cu umbrele și detaliile ei.',
-    use: 'Pentru oamenii tăi: copiii, părinții, bunicii, o zi pe care vrei s-o păstrezi aproape.',
-    photoAlt: 'Lampă Litofanie pe soclu Galet alb cu inel champagne, cu o familie pe plajă în abajur',
+    use: 'Pentru cei dragi: copiii, părinții, bunicii, animalul tău de companie sau o zi pe care vrei s-o păstrezi aproape.',
+    photoAlt: 'Lampă Litofanie pe soclu Galet alb cu inel champagne, cu fotografia unei pisici în abajur',
     defaults: { base: 'galet', color: 'alb', ring: 'champagne' }, images: img('img/litofanie-seara-640.webp', 'img/litofanie-seara-1160.webp', 'img/litofanie-zi-640.webp', 'img/litofanie-zi-1160.webp')
   },
   {
@@ -95,23 +95,23 @@ export const byId = (list, id) => list.find((x) => x.id === id);
 // Written out in full (no templates) so tools/build_standalone.py can find and inline every image.
 export const PENDANT_IMAGES = {
   trio: {
-    thumb: 'img/lustra-trio-zi-640.webp',
-    day: { src: 'img/lustra-trio-zi-1160.webp', srcset: 'img/lustra-trio-zi-640.webp 640w, img/lustra-trio-zi-1160.webp 1160w' },
+    thumb: 'img/lustra-trio-living-zi-800.webp',
+    day: { src: 'img/lustra-trio-living-zi-1600.webp', srcset: 'img/lustra-trio-living-zi-800.webp 800w, img/lustra-trio-living-zi-1600.webp 1600w' },
     night: { src: 'img/lustra-trio-seara-1160.webp', srcset: 'img/lustra-trio-seara-640.webp 640w, img/lustra-trio-seara-1160.webp 1160w' }
   },
   twist: {
-    thumb: 'img/lustra-twist-zi-640.webp',
-    day: { src: 'img/lustra-twist-zi-1160.webp', srcset: 'img/lustra-twist-zi-640.webp 640w, img/lustra-twist-zi-1160.webp 1160w' },
+    thumb: 'img/lustra-twist-dormitor-zi-800.webp',
+    day: { src: 'img/lustra-twist-dormitor-zi-1600.webp', srcset: 'img/lustra-twist-dormitor-zi-800.webp 800w, img/lustra-twist-dormitor-zi-1600.webp 1600w' },
     night: { src: 'img/lustra-twist-seara-1160.webp', srcset: 'img/lustra-twist-seara-640.webp 640w, img/lustra-twist-seara-1160.webp 1160w' }
   },
   ribbed: {
-    thumb: 'img/lustra-ribbed-zi-640.webp',
-    day: { src: 'img/lustra-ribbed-zi-1160.webp', srcset: 'img/lustra-ribbed-zi-640.webp 640w, img/lustra-ribbed-zi-1160.webp 1160w' },
+    thumb: 'img/lustra-ribbed-dining-zi-800.webp',
+    day: { src: 'img/lustra-ribbed-dining-zi-1600.webp', srcset: 'img/lustra-ribbed-dining-zi-800.webp 800w, img/lustra-ribbed-dining-zi-1600.webp 1600w' },
     night: { src: 'img/lustra-ribbed-seara-1160.webp', srcset: 'img/lustra-ribbed-seara-640.webp 640w, img/lustra-ribbed-seara-1160.webp 1160w' }
   },
   wave: {
-    thumb: 'img/lustra-wave-zi-640.webp',
-    day: { src: 'img/lustra-wave-zi-1160.webp', srcset: 'img/lustra-wave-zi-640.webp 640w, img/lustra-wave-zi-1160.webp 1160w' },
+    thumb: 'img/lustra-wave-living-zi-800.webp',
+    day: { src: 'img/lustra-wave-living-zi-1600.webp', srcset: 'img/lustra-wave-living-zi-800.webp 800w, img/lustra-wave-living-zi-1600.webp 1600w' },
     night: { src: 'img/lustra-wave-seara-1160.webp', srcset: 'img/lustra-wave-seara-640.webp 640w, img/lustra-wave-seara-1160.webp 1160w' }
   }
 };
@@ -128,35 +128,76 @@ export const COLLARS = [
   { id: 'negru', name: 'Negru', hex: '#1F1E1D' }
 ];
 
+// Pendant options beyond the shape. Shade colours are matte PLA colours; the cord, holder and canopy colours
+// are those of the ready-made, CE-marked cord set chosen for production.
+export const PSIZES = [
+  { id: 'm', name: 'Ø 20 cm', note: 'Pentru masă, living sau un hol înalt.' },
+  { id: 's', name: 'Ø 16 cm', note: 'Mai discretă: dormitor, noptieră, colț de citit.' }
+];
+export const PCOLORS = [
+  { id: 'alb', name: 'Alb', hex: '#F1EDE6' },
+  { id: 'nisip', name: 'Nisip', hex: '#D9C3A4' },
+  { id: 'gri', name: 'Gri piatră', hex: '#B9B5AE' },
+  { id: 'teracota', name: 'Teracotă', hex: '#C07A5A' }
+];
+export const CORDS = [
+  { id: 'negru', name: 'Negru', hex: '#161616' },
+  { id: 'alb', name: 'Alb', hex: '#ECEAE6' },
+  { id: 'bej', name: 'Bej textil', hex: '#C8B79C' }
+];
+export const CANOPIES = [
+  { id: 'alb', name: 'Albă', hex: '#F3F0EB' },
+  { id: 'negru', name: 'Neagră', hex: '#1F1E1D' }
+];
+export const LENGTHS = [
+  { id: '150', name: '1,5 m', note: 'Tavan obișnuit, până la ~2,7 m.' },
+  { id: '300', name: '3 m', note: 'Tavan înalt sau casa scării.' }
+];
+export const PENDANT_DEFAULTS = { size: 'm', color: 'alb', cord: 'negru', canopy: 'alb', length: '150' };
+
 export const PENDANTS = [
   {
     id: 'sfera', name: 'Sfera', lamps: 1, price: null,
     short: 'O sferă de 20 cm, cu textura la alegere.',
-    long: 'O sferă printată 3D, de aproximativ 20 cm, deschisă jos ca lumina să cadă și pe masă. Ziua textura prinde lumina din cameră; seara abajurul se aprinde cald, iar nervurile apar în tonuri diferite.',
+    long: 'O sferă printată 3D, de 16 sau 20 cm, deschisă jos ca lumina să cadă și pe masă. Ziua textura prinde lumina din cameră; seara abajurul se aprinde cald, iar nervurile apar în tonuri diferite.',
     defaults: { shades: ['twist'], collar: 'champagne' }
   },
   {
     id: 'trio', name: 'Trio', lamps: 3, price: null,
     short: 'Trei sfere pe o rozetă rotundă, la înălțimi diferite.',
-    long: 'Trei sfere de aproximativ 20 cm, fiecare cu textura ei, agățate de o rozetă rotundă de 23 cm. Lungimea fiecărui cablu se potrivește la montaj, ca să alegi tu cum cad. Sferele sunt mai late decât distanța dintre cabluri, așa că atârnă mereu la înălțimi diferite.',
+    long: 'Trei sfere de 16 sau 20 cm, fiecare cu textura ei, agățate de o rozetă rotundă de 23 cm. Lungimea fiecărui cablu se potrivește la montaj, ca să alegi tu cum cad. Sferele sunt mai late decât distanța dintre cabluri, așa că atârnă mereu la înălțimi diferite.',
     defaults: { shades: ['ribbed', 'twist', 'wave'], collar: 'champagne' }
   }
 ];
 
 // The cards on the page, in order: a pendant with a preset, or a table lamp from PRODUCTS.
 export const CARDS = [
-  { kind: 'pendant', product: 'trio', shades: ['ribbed', 'twist', 'wave'], name: 'Trio', sub: 'Lustră · 3 sfere', images: PENDANT_IMAGES.trio, alt: 'lustra Trio cu trei sfere Ribbed, Twist și Wave, ziua, cu umbra unei ferestre pe perete' },
-  { kind: 'pendant', product: 'sfera', shades: ['twist'], name: 'Sfera', sub: 'Twist', images: PENDANT_IMAGES.twist, alt: 'lustra Sfera Twist, ziua' },
-  { kind: 'lamp', product: 'litofanie', name: 'Litofanie', sub: 'Lampă de masă · cu fotografia ta' },
-  { kind: 'pendant', product: 'sfera', shades: ['ribbed'], name: 'Sfera', sub: 'Ribbed', images: PENDANT_IMAGES.ribbed, alt: 'lustra Sfera Ribbed, ziua' },
-  { kind: 'pendant', product: 'sfera', shades: ['wave'], name: 'Sfera', sub: 'Wave', images: PENDANT_IMAGES.wave, alt: 'lustra Sfera Wave, ziua' },
-  { kind: 'lamp', product: 'wave', name: 'Wave', sub: 'Lampă de masă' },
-  { kind: 'lamp', product: 'twist', name: 'Twist', sub: 'Lampă de masă' },
-  { kind: 'lamp', product: 'ribbed', name: 'Ribbed', sub: 'Lampă de masă' }
+  { kind: 'pendant', product: 'trio', shades: ['ribbed', 'twist', 'wave'], name: 'Trio', sub: 'Lustră · 3 sfere', rooms: ['living', 'dining'], images: PENDANT_IMAGES.trio, alt: 'lustra Trio cu sferele Ribbed, Twist și Wave deasupra unei măsuțe, într-un living cu fereastră spre copaci' },
+  { kind: 'pendant', product: 'sfera', shades: ['twist'], name: 'Sfera', sub: 'Twist', rooms: ['dormitor'], images: PENDANT_IMAGES.twist, alt: 'lustra Sfera Twist în fața unor perdele de in luminate de soare' },
+  { kind: 'lamp', product: 'litofanie', name: 'Litofanie', sub: 'Lampă de masă · cu fotografia ta', rooms: ['dormitor', 'living'] },
+  { kind: 'pendant', product: 'sfera', shades: ['ribbed'], name: 'Sfera', sub: 'Ribbed', rooms: ['dining'], images: PENDANT_IMAGES.ribbed, alt: 'lustra Sfera Ribbed deasupra unei mese de stejar' },
+  { kind: 'pendant', product: 'sfera', shades: ['wave'], name: 'Sfera', sub: 'Wave', rooms: ['living'], images: PENDANT_IMAGES.wave, alt: 'lustra Sfera Wave în fața unei ferestre, ziua' },
+  { kind: 'lamp', product: 'wave', name: 'Wave', sub: 'Lampă de masă', rooms: ['dormitor', 'living'] },
+  { kind: 'lamp', product: 'twist', name: 'Twist', sub: 'Lampă de masă', rooms: ['living'] },
+  { kind: 'lamp', product: 'ribbed', name: 'Ribbed', sub: 'Lampă de masă', rooms: ['living', 'dining'] }
+];
+
+export const ROOMS = [
+  { id: 'living', name: 'Living' },
+  { id: 'dining', name: 'Dining' },
+  { id: 'dormitor', name: 'Dormitor' }
+];
+
+// The same Sfera at night with three kinds of E27 bulb (renders): the bulb is the customer's choice.
+export const KELVIN = [
+  { id: 'cald', name: 'Cald', k: '2700 K', note: 'Seara, pentru relaxare.', img: { src: 'img/lustra-k2700-1600.webp', srcset: 'img/lustra-k2700-800.webp 800w, img/lustra-k2700-1600.webp 1600w' } },
+  { id: 'neutru', name: 'Neutru', k: '4000 K', note: 'Pentru masă și conversații.', img: { src: 'img/lustra-k4000-1600.webp', srcset: 'img/lustra-k4000-800.webp 800w, img/lustra-k4000-1600.webp 1600w' } },
+  { id: 'rece', name: 'Rece', k: '5000 K', note: 'Pentru lucru și citit.', img: { src: 'img/lustra-k5000-1600.webp', srcset: 'img/lustra-k5000-800.webp 800w, img/lustra-k5000-1600.webp 1600w' } }
 ];
 
 export const PENDANT_SPECS = [
-  ['Dimensiuni', 'Sfera: Ø aprox. 20,5 cm, înaltă aprox. 17 cm. Rozeta: Ø 12 cm (o lampă) sau Ø 23 cm (Trio).'],
+  ['Dimensiuni', 'Sfera Ø 20 cm: Ø aprox. 20,5 cm, înaltă aprox. 17 cm. Sfera Ø 16 cm: Ø aprox. 16,5 cm, înaltă aprox. 13,5 cm. Rozeta: Ø 12 cm (o lampă) sau Ø 23 cm (Trio).'],
+  ['Culori', 'Abajurul se printează în PLA mat: alb, nisip, gri piatră sau teracotă. Culorile de pe ecran sunt aproximative.'],
   ['Lumină', 'Dulie E27: alegi tu becul, cald sau neutru, inclusiv un bec smart. Doar becuri LED; recomandăm cel mult 9 W.'],
   ['Montaj', 'Se montează pe un kit de suspensie cu marcaj CE: cablu textil, dulie și traversă de tavan. Racordarea la rețea o face un electrician autorizat. Lungimea cablului se potrivește la montaj.'],
   ['Material', 'PLA printat 3D, cu pereți de 1,6 mm. De aproape se văd liniile fine ale straturilor.'],

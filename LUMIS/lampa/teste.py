@@ -90,7 +90,7 @@ def heightfield_panel(t, px, back=0.0):
 def flat_lithophane(src, width=64.0, px=0.2):
     L = SPEC['shade']['shapes']['litho']
     with Image.open(src) as im:
-        v = litofanie.litho_map(im.convert('RGB'), 'wrap') / 255.0
+        v = litofanie.litho_map(im.convert('RGB'), 'front') / 255.0
     H, W = v.shape
     band = litofanie.BAND
     # the part of the shade you see from the front: about a third of the way round, centred
@@ -118,7 +118,7 @@ if __name__ == '__main__':
         m.export(OUT / f'{name}.3mf')
         e = m.extents
         print(f'{name:24s} {e[0]:6.1f} x {e[1]:6.1f} x {e[2]:5.1f} mm  {m.volume / 1000:5.1f} cm3')
-    m, (w, h) = flat_lithophane(HERE / 'mostra' / 'familie.png')
+    m, (w, h) = flat_lithophane(HERE / 'mostra' / 'pisica.png')
     assert m.is_watertight, 'litofanie'
     m.export(OUT / 'test-litofanie-plata.3mf')
     e = m.extents
