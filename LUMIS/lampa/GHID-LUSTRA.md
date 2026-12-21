@@ -7,6 +7,8 @@ Fișierele sunt în `print/lustra/` și se generează cu `python lampa/lustra.py
 | Fișier | Ce e | Mărime | Cum se printează |
 |---|---|---|---|
 | `sfera-twist.3mf`, `sfera-ribbed.3mf`, `sfera-wave.3mf` | abajurul, Ø 205 mm, înalt 169 mm | perete 1,6 mm, margini 2,6 mm | în picioare, pe deschiderea de jos, fără suporturi |
+| `sfera-…-16cm.3mf` (3 fișiere) | varianta mică, Ø 165 mm, înaltă 135 mm (calculat); cea mai abruptă zonă ~75–77° față de verticală, puțin mai abruptă decât la sfera mare | ca mai sus | ca mai sus; printează întâi un test de margine |
+| `inel-dulie-16cm.3mf` | inelul pentru sfera mică | Ø 86 mm, gaură Ø 42 mm | cu fața plată pe placă |
 | `inel-dulie.3mf` | inelul care închide deschiderea de sus și se strânge cu inelul duliei E27 | Ø 107 mm, gaură Ø 42 mm | cu fața plată pe placă |
 | `rozeta-1.3mf`, `rozeta-3.3mf` | capacul de tavan pentru 1 sau 3 lămpi | Ø 120 / Ø 230 mm, înalt 30 mm | cu fața pe placă, peretele în sus |
 | `test-sfera-margine.3mf` | primii 30 mm ai sferei Twist: zona cea mai abruptă | Ø 175 mm | ca sfera |
