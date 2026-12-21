@@ -4,7 +4,13 @@
 
 Lămpi decorative printate 3D: site de prezentare cu configurator și fișierele pentru lampa reală, din aceeași sursă.
 
-## Ce e nou (21 decembrie 2026)
+## Ce e nou: lustre și design luminos (`claude/lumis-v4`, 21 decembrie 2026)
+
+- Lustre LUMIS: sferele Twist, Ribbed și Wave (Ø 20,5 cm) și Trio (3 sfere pe o rozetă). Fișiere de print în `LUMIS/lampa/print/lustra/`, generate de `LUMIS/lampa/lustra.py`; ghid în `LUMIS/lampa/GHID-LUSTRA.md`. Nimic nu a fost printat.
+- Site refăcut în stil luminos: carduri mari cu „Personalizează”, filtre, configurator 3D pentru lustre (compoziție, abajur pe fiecare lampă, înălțimi, inel), secțiunea zi/seară și „Făcută în România”.
+- Randările lustrelor se refac cu `LUMIS/tools/randari_lustre.py` (aceeași geometrie ca fișierele de print).
+
+## Versiunea anterioară (21 decembrie 2026, `claude/lumis-v3`)
 
 - Litofania arată o familie pe plajă în loc de munți: pe site, în randări și în configuratorul 3D.
 - „Vezi poza ta pe lampă”: vizitatorul își încarcă fotografia direct din prima pagină și o vede imediat pe lampă, în 3D.

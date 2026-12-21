@@ -52,10 +52,11 @@ for p in modules:
     imports[name[p]] = data_url(p, src)
 
 html = (ROOT / 'index.html').read_text(encoding='utf-8')
-css = '\n'.join(inline_assets((ROOT / 'css' / f).read_text(encoding='utf-8')) for f in ('fonts.css', 'site.css'))
+css = '\n'.join(inline_assets((ROOT / 'css' / f).read_text(encoding='utf-8')) for f in ('fonts.css', 'site.css', 'light.css'))
 html = re.sub(r'\s*<link rel="preload"[^>]*>', '', html)
 html = html.replace('<link rel="stylesheet" href="css/fonts.css">', '')
 html = html.replace('<link rel="stylesheet" href="css/site.css">', f'<style>\n{css}\n</style>')
+html = html.replace('<link rel="stylesheet" href="css/light.css">', '')
 html = html.replace('<script type="module" src="js/main.js"></script>',
                     f'<script type="importmap">{json.dumps({"imports": imports})}</script>\n'
                     f'<script type="module">import "{name[ROOT / "js" / "main.js"]}";</script>')

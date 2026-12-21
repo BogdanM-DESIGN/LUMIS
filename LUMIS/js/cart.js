@@ -1,21 +1,36 @@
 // Cart state: pure functions plus a defensive localStorage adapter.
-// A line is { product, base, color, ring, qty }. Photos and file names are never part of a line.
-import { PRODUCTS, BASES, COLORS, RINGS, MAX_QTY, byId } from '../data/catalog.js';
+// A table-lamp line is { product, base, color, ring, qty }; a pendant line is { product, shades, collar, qty }.
+// Photos and file names are never part of a line.
+import { PRODUCTS, BASES, COLORS, RINGS, PENDANTS, SHADES, COLLARS, MAX_QTY, byId } from '../data/catalog.js';
 
 export const STORAGE_KEY = 'lumis.cart.v1';
 
-export const lineKey = (l) => [l.product, l.base, l.color, l.ring].join('|');
+const pendantOf = (l) => byId(PENDANTS, l?.product);
+
+export const lineKey = (l) => (pendantOf(l)
+  ? [l.product, l.shades.join('+'), l.collar].join('|')
+  : [l.product, l.base, l.color, l.ring].join('|'));
+
+// Name and price of whatever the line holds, table lamp or pendant.
+export const productOf = (l) => byId(PRODUCTS, l.product) || pendantOf(l);
 
 const clampQty = (q) => Math.min(MAX_QTY, Math.max(1, Math.floor(Number(q)) || 1));
 
 export function isValidLine(l) {
+  const pd = pendantOf(l);
+  if (pd) {
+    return Array.isArray(l.shades) && l.shades.length === pd.lamps && l.shades.every((s) => !!byId(SHADES, s))
+      && !!byId(COLLARS, l.collar) && Number.isFinite(Number(l.qty)) && Number(l.qty) >= 1;
+  }
   return !!l && typeof l === 'object'
     && !!byId(PRODUCTS, l.product) && !!byId(BASES, l.base)
     && !!byId(COLORS, l.color) && !!byId(RINGS, l.ring)
     && Number.isFinite(Number(l.qty)) && Number(l.qty) >= 1;
 }
 
-const clean = (l) => ({ product: l.product, base: l.base, color: l.color, ring: l.ring, qty: clampQty(l.qty) });
+const clean = (l) => (pendantOf(l)
+  ? { product: l.product, shades: [...l.shades], collar: l.collar, qty: clampQty(l.qty) }
+  : { product: l.product, base: l.base, color: l.color, ring: l.ring, qty: clampQty(l.qty) });
 
 // Identical configurations merge into one line; the total per line never exceeds MAX_QTY.
 export function addLine(lines, item, qty = 1) {
@@ -39,7 +54,7 @@ export const count = (lines) => lines.reduce((n, l) => n + l.qty, 0);
 export function subtotal(lines) {
   let known = 0, unpriced = 0;
   for (const l of lines) {
-    const p = byId(PRODUCTS, l.product)?.price;
+    const p = productOf(l)?.price;
     if (typeof p === 'number') known += p * l.qty; else unpriced += l.qty;
   }
   return { known, unpriced };
@@ -74,7 +89,12 @@ export function exportSelection(lines, now = new Date()) {
     format: 'lumis-selectie',
     versiune: 1,
     creat: now.toISOString(),
-    produse: lines.map((l) => ({
+    produse: lines.map((l) => (pendantOf(l) ? {
+      model: `Lustră ${pendantOf(l).name}`,
+      abajururi: l.shades.map((s) => byId(SHADES, s).name),
+      inel: byId(COLLARS, l.collar).name,
+      cantitate: l.qty
+    } : {
       model: byId(PRODUCTS, l.product).name,
       soclu: byId(BASES, l.base).name,
       culoare: byId(COLORS, l.color).name,

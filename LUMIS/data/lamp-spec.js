@@ -249,5 +249,54 @@ export const LAMP = {
     "screw_from_edge": 5.6,
     "counterbore_r": 3.2,
     "counterbore_depth": 2.4
+  },
+  "pendant": {
+    "_": "Lustre (pendants): sphere shades hung from an E27 cord set. mm. Angles from the bottom pole of the sphere.",
+    "radius": 100.0,
+    "wall": 1.6,
+    "bottom_opening_r": 55.0,
+    "top_opening_r": 52.0,
+    "rim_band": 7.0,
+    "rim_wall": 2.6,
+    "overhang_limit_deg": 55,
+    "shapes": {
+      "twist": {
+        "ribs": 22,
+        "amplitude": 2.6,
+        "twist_deg": 150,
+        "fade": 0.12
+      },
+      "ribbed": {
+        "ribs": 40,
+        "amplitude": 2.4,
+        "fade": 0.1
+      },
+      "wave": {
+        "ribs": 20,
+        "amplitude": 2.6,
+        "meander_deg": 7,
+        "periods": 2.5,
+        "fade": 0.12
+      }
+    },
+    "collar": {
+      "lip_clearance": 0.4,
+      "lip_height": 5.0,
+      "lip_wall": 2.4,
+      "flange": 1.5,
+      "thickness": 5.0,
+      "socket_hole_d": 42.0
+    },
+    "canopy": {
+      "single_d": 120.0,
+      "triple_d": 230.0,
+      "height": 30.0,
+      "wall": 2.4,
+      "face": 3.0,
+      "cord_hole_d": 10.3,
+      "cord_radius_triple": 72.0,
+      "screw_hole_d": 4.5,
+      "screw_spacing": 64.0
+    }
   }
 };

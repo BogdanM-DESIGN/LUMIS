@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8"><title>LUMIS: randări lustre</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}canvas{display:block}</style></head>
+<body>
+<!-- Renders the pendant images for the site from the same geometry the configurator uses.
+     Driven by tools/randari_lustre.py; every image it makes is a render and is labelled as one on the site. -->
+<script type="module">
+import * as THREE from '../vendor/three.module.min.js';
+import { shadeSurface, PENDANT } from '../js/pendant-geometry.js';
+
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 1160, H = +q.get('h') || 1450;
+const lamps = (q.get('lamps') || 'twist').split(',');
+const lit = q.get('lit') === '1';
+const collarHex = q.get('collar') || '#C9AE7C';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = lit ? 1.15 : 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const sc = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(+q.get('fov') || 30, W / H, 10, 30000);
+
+/* the room: a plaster wall and the ceiling */
+const wallMat = new THREE.MeshStandardMaterial({ color: lit ? 0xB9A894 : 0xE6DBCD, roughness: 1 });
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(9000, 6000), wallMat);
+wall.position.set(0, 700, -520);
+wall.receiveShadow = true;
+sc.add(wall);
+const ceilingY = +q.get('ceil') || 1500;
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(9000, 6000), new THREE.MeshStandardMaterial({ color: lit ? 0x7d7064 : 0xF1ECE5, roughness: 1 }));
+ceil.rotation.x = Math.PI / 2;
+ceil.position.y = ceilingY;
+ceil.receiveShadow = true;
+sc.add(ceil);
+sc.background = new THREE.Color(lit ? 0x1c1714 : 0xE7DED2);
+
+/* materials */
+const pla = new THREE.MeshPhysicalMaterial({ color: 0xF1EDE6, roughness: 0.8, sheen: 0.5, sheenRoughness: 0.8, sheenColor: 0xffffff, side: THREE.DoubleSide });
+if (lit) {
+  pla.color = new THREE.Color(0xE9DFD2);
+  pla.emissive = new THREE.Color(0xFFB062);
+  pla.emissiveIntensity = 1.05;
+  pla.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float facing = abs(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0)));
+      totalEmissiveRadiance *= mix(0.5, 1.2, pow(facing, 0.9));`);
+  };
+}
+const collarMat = new THREE.MeshStandardMaterial({ color: collarHex, roughness: 0.42, metalness: collarHex === '#C9AE7C' ? 0.55 : 0.0 });
+const cordMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.55 });
+const canopyMat = new THREE.MeshStandardMaterial({ color: 0xF3F0EB, roughness: 0.9 });
+
+const cache = {};
+function shadeGeo(kind) {
+  if (cache[kind]) return cache[kind];
+  const s = shadeSurface(kind, 540, 200);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(s.positions, 3));
+  g.setIndex(new THREE.BufferAttribute(s.indices, 1));
+  g.computeVertexNormals();
+  g.userData.height = s.height;
+  return (cache[kind] = g);
+}
+
+function pendant(kind, x, z, bottomY, rot) {
+  const g = new THREE.Group();
+  const geo = shadeGeo(kind);
+  const shade = new THREE.Mesh(geo, pla);
+  shade.castShadow = true;
+  shade.receiveShadow = !lit;
+  shade.rotation.y = rot;
+  g.add(shade);
+  const top = geo.userData.height;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(PENDANT.top_opening_r + PENDANT.collar.flange, PENDANT.top_opening_r + PENDANT.collar.flange, PENDANT.collar.thickness, 96), collarMat);
+  collar.position.y = top + PENDANT.collar.thickness / 2;
+  collar.castShadow = true;
+  g.add(collar);
+  const len = ceilingY - (bottomY + top + PENDANT.collar.thickness);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, len, 16), cordMat);
+  cord.position.y = top + PENDANT.collar.thickness + len / 2;
+  cord.castShadow = true;
+  g.add(cord);
+  if (lit) {
+    // the bulb: light leaves through the two openings and glows through the wall (emissive above)
+    const bulb = new THREE.PointLight(0xFFB86E, 7e5, 0, 2);
+    bulb.position.y = top * 0.5;
+    bulb.castShadow = true;
+    bulb.shadow.mapSize.set(1024, 1024);
+    bulb.shadow.bias = -0.002;
+    g.add(bulb);
+    // what comes through the diffusing wall itself: softer, no shadow
+    const through = new THREE.PointLight(0xFFAE62, 3.2e5, 0, 2);
+    through.position.y = top * 0.5;
+    g.add(through);
+  }
+  g.position.set(x, bottomY, z);
+  sc.add(g);
+  return g;
+}
+
+/* layout */
+const layout = q.get('layout') || (lamps.length === 1 ? 'single' : 'trio');
+if (layout === 'single') {
+  pendant(lamps[0], 0, 0, +q.get('drop') || 520, +q.get('rot') || 0);
+  const can = new THREE.Mesh(new THREE.CylinderGeometry(60, 60, 30, 96), canopyMat);
+  can.position.y = ceilingY - 15;
+  sc.add(can);
+} else {
+  const drops = (q.get('drops') || '730,480,240').split(',').map(Number);
+  const pos = [[-62, -36], [62, -36], [0, 72]];   // the canopy's cord holes, 72 mm from its centre
+  lamps.forEach((k, i) => pendant(k, pos[i][0], pos[i][1], drops[i], i * 1.7));
+  const can = new THREE.Mesh(new THREE.CylinderGeometry(115, 115, 30, 128), canopyMat);
+  can.position.y = ceilingY - 15;
+  sc.add(can);
+}
+
+/* light */
+if (!lit) {
+  sc.add(new THREE.HemisphereLight(0xFFF8F0, 0xD9C8B4, 0.95));
+  // late-afternoon sun through a window: a spotlight with the window's shape as its gobo
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 512;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512);
+  c.fillStyle = '#fff';
+  // a tall window: three columns, three rows, thin mullions; only its lower right corner reaches the lamps
+  const cols = 3, rows = 3, x0 = 40, y0 = 40, ww = 300, hh = 300, m = 14;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++)
+    c.fillRect(x0 + i * ww / cols + m / 2, y0 + j * hh / rows + m / 2, ww / cols - m, hh / rows - m);
+  const tmp = document.createElement('canvas'); tmp.width = tmp.height = 512;
+  const t2 = tmp.getContext('2d'); t2.filter = 'blur(3px)'; t2.drawImage(cv, 0, 0);
+  c.drawImage(tmp, 0, 0);
+  const gobo = new THREE.CanvasTexture(cv);
+  gobo.colorSpace = THREE.SRGBColorSpace;
+  const sun = new THREE.SpotLight(0xFFDDB2, 1.6e8, 0, Math.PI / 4.5, 0.05, 2);
+  sun.position.set(-2400, 2300, 2600);
+  sun.target.position.set(+q.get('sunx') || 60, +q.get('suny') || 760, -520);
+  sun.map = gobo;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(8192, 8192);
+  sun.shadow.radius = 5;
+  sun.shadow.bias = -0.0002;
+  sun.shadow.camera.near = 500;
+  sun.shadow.camera.far = 12000;
+  sc.add(sun, sun.target);
+  const fill = new THREE.DirectionalLight(0xEEF1F6, 0.5);
+  fill.position.set(1500, 600, 1800);
+  sc.add(fill);
+} else {
+  sc.add(new THREE.HemisphereLight(0x3a2f28, 0x15110f, 0.35));
+}
+
+/* camera */
+const ty = +q.get('ty') || (layout === 'single' ? 640 : 760);
+cam.position.set(+q.get('cx') || 0, +q.get('cy') || ty + 60, +q.get('cz') || (layout === 'single' ? 1250 : 2300));
+cam.lookAt(new THREE.Vector3(+q.get('tx') || 0, ty, 0));
+renderer.render(sc, cam);
+document.title = 'done';
+</script>
+</body></html>

@@ -18,6 +18,13 @@ Data: 26 octombrie 2026.
 - `lampa/overhang.py` verifică și cel mai subțire perete de lângă inel (minimum 0,8 mm). Înainte de corectură era 0,20 mm pe toate soclurile; acum e 0,85 mm (Galet), 3,65 mm (Monolit), 1,21 mm (Con). Punțile: cea mai lungă are 6,9 mm (locașurile din capac).
 - Perechile de imagini zi/seară din colecție sunt aliniate la cel mult 1 px, deci trecerea la hover nu sare.
 
+## Lustre și design luminos (21 decembrie 2026, `claude/lumis-v4`)
+
+- Geometria sferelor (`lampa/lustra.py`): solide închise, dintr-o bucată. Calculat, nu feliat: pereții de lângă deschideri se înclină ~54° de la verticală; deplasarea maximă pe strat de 0,2 mm e 0,39–0,44 mm la un perete de 1,6 mm. Trebuie confirmat în Bambu Studio și cu `test-sfera-margine.3mf`. **Nimic nu a fost printat.** Temperatura cu bec LED nu a fost măsurată.
+- Texturile din configuratorul 3D (`js/pendant-geometry.js`) sunt comparate cu cele din Python pe 120 de puncte (`tests/geometry.test.mjs`).
+- Toate imaginile lustrelor sunt randări (three.js, `tools/randari-lustre.html`), etichetate ca atare.
+- Teste după modificări: `node --test` 22/22, `tests/browser-smoke.cjs` 15/15 (actualizat pentru noul design: filtre, coș cu lustre, antet), `tests/audit-regressions.py` 6/6, `tests/lamp-audit.py` 2/2. Exportul `LUMIS-deschide.html` verificat din file://.
+
 ## Actualizarea din 21 decembrie 2026
 
 - Imaginea-exemplu a litofaniei e acum o familie pe plajă la apus (siluete desenate de `lampa/mostra/familie.py`, nu o fotografie cu oameni reali), în locul peisajului montan. A fost pusă pe abajur în randările Litofanie (zi și seară), camera de seară și panorama de deschidere (desktop și telefon) de `lampa/mostra/randari.py`. Randările originale sunt păstrate în `lampa/mostra/originale/`. **Rămân randări**, etichetate ca atare.

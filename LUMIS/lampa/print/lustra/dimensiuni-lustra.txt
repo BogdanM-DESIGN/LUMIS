@@ -1,0 +1,10 @@
+Calculat din geometrie (nu printat, nu feliat). Greutatea e pentru piesa plină: cu pereții tăi reali din slicer iese diferit.
+„Cel mai abrupt” e unghiul suprafeței față de verticală; la o coajă subțire contează mai mult cât de mult iese fiecare strat față de cel de dedesubt (ultima coloană). Sub ~0,4 mm la un perete de 1,2 mm se printează de obicei fără suport, dar asta o confirmă doar previzualizarea din Bambu Studio și inelul de test.
+
+sfera-twist           204.4 x  205.2 x  168.9 mm   173.5 cm3  ~  215 g PLA (solid)  cel mai abrupt: 73.8 grade de la verticală  (11770 mm2 peste 55)  deplasare max. pe strat 0,2 mm: 0.44 mm (perete 1.6 mm)
+sfera-ribbed          204.8 x  204.8 x  168.9 mm   174.0 cm3  ~  216 g PLA (solid)  cel mai abrupt: 74.5 grade de la verticală  (7266 mm2 peste 55)  deplasare max. pe strat 0,2 mm: 0.41 mm (perete 1.6 mm)
+sfera-wave            204.1 x  204.1 x  168.9 mm   174.1 cm3  ~  216 g PLA (solid)  cel mai abrupt: 73.4 grade de la verticală  (8550 mm2 peste 55)  deplasare max. pe strat 0,2 mm: 0.39 mm (perete 1.6 mm)
+inel-dulie            107.0 x  107.0 x   10.0 mm    41.6 cm3  ~   52 g PLA (solid)  cel mai abrupt:  0.0 grade de la verticală
+rozeta-1              120.0 x  120.0 x   30.0 mm    57.5 cm3  ~   71 g PLA (solid)  cel mai abrupt:  0.0 grade de la verticală
+rozeta-3              230.0 x  230.0 x   30.0 mm   170.1 cm3  ~  211 g PLA (solid)  cel mai abrupt:  0.0 grade de la verticală
+test-sfera-margine    174.9 x  173.2 x   30.0 mm    31.7 cm3  ~   39 g PLA (solid)  cel mai abrupt: 63.7 grade de la verticală  (5342 mm2 peste 55)

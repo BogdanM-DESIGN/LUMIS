@@ -1,4 +1,5 @@
-import { PRODUCTS, BASES, COLORS, RINGS, SPECS, ATELIER, MAX_QTY, CURRENCY, byId } from '../data/catalog.js';
+import { PRODUCTS, BASES, COLORS, RINGS, SPECS, ATELIER, MAX_QTY, CURRENCY, PENDANTS, SHADES, COLLARS, CARDS, PENDANT_IMAGES, byId } from '../data/catalog.js';
+import { initPendants } from './lustra.js';
 import * as Cart from './cart.js';
 import { linkHash, parseLink } from './links.js';
 import { lithoMap, readPhoto, PLACEMENTS, suggestPlacement } from './litho.js';
@@ -42,7 +43,7 @@ function attachDrop(seg, getActive) {
 /* ---------- smooth anchor jumps (native wheel and trackpad scrolling stay untouched) ---------- */
 function goTo(id) {
   const t = document.getElementById(id);
-  const below = 32;
+  const below = (document.querySelector(".bar")?.offsetHeight || 0) + 24; // the sticky header covers the top
   const y = id === 'top' || !t ? 0 : t.getBoundingClientRect().top + window.scrollY - below;
   window.scrollTo({ top: y, behavior: reduce() ? 'auto' : 'smooth' });
 }
@@ -54,6 +55,7 @@ const ON_AT = 0.55, OFF_BELOW = 0.5; // hysteresis so the lamp never flickers at
 let storyQueued = false;
 function paintStory() {
   storyQueued = false;
+  if (!story) return;
   const r = story.getBoundingClientRect();
   if (r.bottom < -50 || r.top > innerHeight + 50) return;
   const p = Math.min(1, Math.max(0, -r.top / Math.max(1, story.offsetHeight - innerHeight)));
@@ -102,39 +104,45 @@ $('#atelierList').innerHTML = ATELIER.map((a) => `<li>
   ${a.photo ? `<img src="${a.photo.src}" srcset="${a.photo.srcset}" sizes="(max-width: 640px) 92vw, 30vw" width="${a.photo.width}" height="${a.photo.height}" loading="lazy" decoding="async" alt="${esc(a.photo.alt)}">` : ''}
   <h3>${esc(a.title)}</h3><p>${esc(a.text)}</p></li>`).join('');
 
-/* ---------- collection, rendered from the catalogue ---------- */
+/* ---------- collection, rendered from the catalogue: pendants and table lamps, one list ---------- */
 const grid = $('#grid');
-grid.innerHTML = PRODUCTS.map((p) => `
-  <li class="item" data-id="${p.id}">
-    <div class="media-wrap">
-    <button class="item-open" type="button" data-open="${p.id}" aria-label="Deschide ${esc(p.name)}: alege soclul, culoarea și inelul">
-      ${p.personal ? '<span class="chip glass badge" aria-hidden="true">Cu fotografia ta</span>' : ''}
-      <span class="item-media">
-        <img class="n" src="${p.images.night.src}" srcset="${p.images.night.srcset}" sizes="(max-width: 640px) 90vw, (max-width: 1000px) 45vw, 22vw" width="1161" height="1355" loading="lazy" decoding="async" alt="Randare: ${esc(p.photoAlt)}, aprinsă, seara">
-        <img class="d" src="${p.images.day.src}" srcset="${p.images.day.srcset}" sizes="(max-width: 640px) 90vw, (max-width: 1000px) 45vw, 22vw" width="1161" height="1355" loading="lazy" decoding="async" alt="">
+const tune = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="15" r="2" fill="currentColor"/><circle cx="12" cy="8" r="2" fill="currentColor"/><circle cx="19" cy="13" r="2" fill="currentColor"/></svg>';
+grid.innerHTML = CARDS.map((c) => {
+  const lamp = c.kind === 'lamp' ? byId(PRODUCTS, c.product) : null;
+  const images = lamp ? lamp.images : c.images;
+  const alt = lamp ? `${lamp.photoAlt}, ${lamp.personal ? 'aprinsă, seara' : 'ziua'}` : c.alt;
+  const main = lamp && lamp.personal ? images.night : images.day;
+  const tags = c.kind === 'pendant' ? 'pendant' : `lamp${lamp.personal ? ' foto' : ''}`;
+  const open = c.kind === 'pendant'
+    ? `data-pendant="${c.product}" data-shades="${c.shades.join(',')}"`
+    : `data-open="${c.product}"`;
+  const price = priceText((lamp || byId(PENDANTS, c.product)).price);
+  return `
+  <li class="card" data-tags="${tags}">
+    <button class="card-open" type="button" ${open} aria-label="Personalizează ${esc(c.name)} ${esc(c.sub)}">
+      <span class="card-media">
+        <img src="${main.src}" srcset="${main.srcset}" sizes="(max-width: 700px) 92vw, (max-width: 1200px) 46vw, 31vw" width="1160" height="1450" loading="lazy" decoding="async" alt="Randare: ${esc(alt)}">
       </span>
+      <span class="pill glass-dark">${tune}<span>Personalizează</span></span>
+      ${lamp && lamp.personal ? '<span class="tag">Cu fotografia ta</span>' : ''}
     </button>
-    <span class="item-tools">
-      <button class="round glass flip" type="button" aria-pressed="false" aria-label="Arată ${esc(p.name)} stinsă, ziua"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg></button>
-      <button class="round glass quick" type="button" aria-label="Adaugă ${esc(p.name)} în coș, configurația standard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    </span>
-    </div>
-    <div class="item-row"><span>${esc(p.name)}</span><span>${priceText(p.price)}</span></div>
-    <p class="item-desc">${esc(p.short)}</p>
-  </li>`).join('');
-$$('.item', grid).forEach((li) => {
-  const p = byId(PRODUCTS, li.dataset.id), flip = $('.flip', li);
-  flip.addEventListener('click', () => {
-    const on = li.classList.toggle('flip');
-    flip.setAttribute('aria-pressed', String(on));
-    flip.setAttribute('aria-label', on ? `Arată ${p.name} aprinsă, seara` : `Arată ${p.name} stinsă, ziua`);
-  });
-  $('.quick', li).addEventListener('click', (e) => addToCart({ product: p.id, ...p.defaults }, 1, e.currentTarget));
+    <div class="card-row"><span><b>${esc(c.name)}</b> ${esc(c.sub)}</span><span>${price}</span></div>
+  </li>`;
+}).join('');
+const filters = $('#filters');
+filters?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-filter]');
+  if (!b) return;
+  $$('[data-filter]', filters).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  const f = b.dataset.filter;
+  $$('.card', grid).forEach((li) => { li.hidden = f !== 'toate' && !li.dataset.tags.split(' ').includes(f); });
 });
 
 /* ---------- lithophane compare slider ---------- */
 const compare = $('#compare'), range = $('#compareRange');
 range.addEventListener('input', () => compare.style.setProperty('--pos', `${range.value}%`));
+const compareP = $('#compareP'), rangeP = $('#compareRangeP');
+rangeP?.addEventListener('input', () => compareP.style.setProperty('--pos', `${rangeP.value}%`));
 
 /* ---------- dialogs: remember who opened them, give focus back on close ---------- */
 const openers = new WeakMap();
@@ -349,7 +357,7 @@ function setHash(h) {
 }
 function openFromHash() {
   const c = parseLink(location.hash);
-  if (c) openProduct(c.product, $(`.item-open[data-open="${c.product}"]`), c);
+  if (c) openProduct(c.product, $(`.card-open[data-open="${c.product}"]`), c);
 }
 addEventListener('hashchange', openFromHash);
 $('#copyLink').addEventListener('click', async () => {
@@ -368,8 +376,13 @@ let lines = Cart.restore(storage);
 const cartBtn = $('#cartBtn'), cartDlg = $('#cartDlg');
 
 function describe(l) {
+  if (byId(PENDANTS, l.product)) return `${l.shades.map((x) => byId(SHADES, x).name).join(', ')} · inel ${byId(COLLARS, l.collar).name.toLowerCase()}`;
   return `${byId(BASES, l.base).name} · ${byId(COLORS, l.color).name} · inel ${byId(RINGS, l.ring).name.toLowerCase()}`;
 }
+const lineName = (l) => (byId(PENDANTS, l.product) ? `Lustra ${byId(PENDANTS, l.product).name}` : byId(PRODUCTS, l.product).name);
+const lineThumb = (l) => (byId(PENDANTS, l.product)
+  ? PENDANT_IMAGES[l.shades.length === 3 ? 'trio' : l.shades[0]].thumb
+  : byId(PRODUCTS, l.product).images.thumb);
 function renderCart(focusKey) {
   const n = Cart.count(lines);
   $('#cartCount').textContent = n;
@@ -377,9 +390,9 @@ function renderCart(focusKey) {
   $('#cartEmpty').hidden = lines.length > 0;
   $('#cartFoot').hidden = lines.length === 0;
   $('#lines').innerHTML = lines.map((l) => {
-    const p = byId(PRODUCTS, l.product), k = Cart.lineKey(l);
+    const p = { name: lineName(l) }, k = Cart.lineKey(l);
     return `<li class="line" data-key="${esc(k)}">
-      <img src="${p.images.thumb}" alt="" width="76" height="88" loading="lazy">
+      <img src="${lineThumb(l)}" alt="" width="76" height="88" loading="lazy">
       <div>
         <h3>${esc(p.name)}</h3>
         <p class="opts-txt">${esc(describe(l))}</p>
@@ -449,9 +462,10 @@ function addToCart(item, qty, from) {
   const done = () => {
     renderCart();
     cartBtn.classList.remove('jelly'); void cartBtn.offsetWidth; cartBtn.classList.add('jelly');
-    const name = byId(PRODUCTS, item.product).name;
+    const name = lineName(item);
     island(added ? `${name} · adăugată în coș` : `${name} · ai atins cantitatea maximă (${MAX_QTY})`);
   };
+  if (document.querySelector('#lustraDlg[open]')) { done(); return; } // the pendant sheet confirms on its own button
   if (dlg.open) { // the sheet sits above the page, so confirm on the button itself
     done();
     const btn = $('#addBtn');
@@ -476,10 +490,18 @@ function addToCart(item, qty, from) {
 
 renderCart();
 openFromHash();
+initPendants({ $, $$, esc, openDialog, addToCart, attachDrop, reduce, island });
+
+/* ---------- the shortcut dock appears once the opening photograph has scrolled away ---------- */
+const heroCard = $('.hero-card');
+if (heroCard && 'IntersectionObserver' in window) {
+  new IntersectionObserver(([en]) => document.body.classList.toggle('past-hero', !en.isIntersecting && en.boundingClientRect.top < 0))
+    .observe(heroCard);
+} else document.body.classList.add('past-hero');
 
 /* ---------- the collection's lamps settle in as they reach the view; nothing moves with reduced motion ---------- */
 if ('IntersectionObserver' in window && !reduce()) {
-  const items = $$('.grid .item'); // one authored entrance: the lamps of the collection
+  const items = $$('.cards .card'); // one authored entrance: the lamps of the collection
   const io = new IntersectionObserver((entries) => entries.forEach((en) => {
     if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
   }), { rootMargin: '0px 0px -8% 0px' });
@@ -548,7 +570,7 @@ if (!reduce()) {
       li.addEventListener('pointermove', (e) => { last = e; if (!raf) raf = requestAnimationFrame(paint); });
       li.addEventListener('pointerleave', () => { li.style.setProperty('--rx', '0deg'); li.style.setProperty('--ry', '0deg'); });
     });
-    $$('.hero-foot .btn, .personal-copy .btn').forEach((b) => {
+    $$('.hero-text .btn, .personal-copy .btn, .feat-copy .btn').forEach((b) => {
       b.classList.add('mag');
       b.addEventListener('pointermove', (e) => {
         const r = b.getBoundingClientRect();

@@ -33,17 +33,28 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
   // collection images must take up space (an inline wrapper once collapsed them to 0 px)
   await page.evaluate(() => document.getElementById('colectie').scrollIntoView());
   await page.waitForTimeout(500);
-  const heights = await page.$$eval('.item-media', (els) => els.map((e) => e.getBoundingClientRect().height));
-  check('collection images are visible', heights.length === 4 && heights.every((h) => h > 100), heights.map(Math.round).join(','));
+  const heights = await page.$$eval('.card-media', (els) => els.map((e) => e.getBoundingClientRect().height));
+  check('collection images are visible', heights.length === 8 && heights.every((h) => h > 100), heights.map(Math.round).join(','));
 
-  // the room: switch on at 0.55, stay on at 0.52, switch off below 0.5
-  const at = async (p) => {
-    await page.evaluate((p) => { const s = document.getElementById('poveste'); scrollTo(0, s.offsetTop + (s.offsetHeight - innerHeight) * p); }, p);
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    return page.evaluate(() => document.getElementById('poveste').classList.contains('on'));
-  };
-  const seq = [await at(0.3), await at(0.6), await at(0.52), await at(0.45)];
-  check('lamp switch keeps its hysteresis', JSON.stringify(seq) === '[false,true,true,false]', JSON.stringify(seq));
+  // filters: "Lustre" leaves only the pendants, "Toate" brings everything back
+  await page.evaluate(() => document.querySelector('[data-filter="pendant"]').click());
+  const shown = await page.$$eval('.card', (els) => els.filter((e) => !e.hidden).map((e) => e.dataset.tags));
+  await page.evaluate(() => document.querySelector('[data-filter="toate"]').click());
+  const all = await page.$$eval('.card', (els) => els.filter((e) => !e.hidden).length);
+  check('filters show only pendants, then all', shown.length === 4 && shown.every((t) => t === 'pendant') && all === 8, JSON.stringify(shown));
+
+  // pendant sheet: the 3D preview starts and a Trio goes into the cart with its three shades
+  await page.evaluate(() => { localStorage.clear(); });
+  await page.evaluate(() => document.querySelector('.hero [data-pendant="trio"]').click());
+  await page.waitForFunction(() => document.getElementById('lLoading').hidden, null, { timeout: 20000 });
+  const lstarted = await page.evaluate(() => !document.getElementById('lStudio').hidden);
+  await page.evaluate(() => { document.querySelector('input[name="lshade0"][value="wave"]').click(); });
+  await page.evaluate(() => document.getElementById('lAdd').click());
+  await page.evaluate(() => document.getElementById('lAdd').click());
+  const pl = JSON.parse(await page.evaluate(() => localStorage.getItem('lumis.cart.v1')));
+  check('pendant preview starts; Trio merges in the cart', lstarted && pl.length === 1 && pl[0].qty === 2 && pl[0].shades.join() === 'wave,twist,wave', JSON.stringify(pl));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
 
   // the 3D preview must start again after the sheet is closed (a released canvas cannot be reused)
   let started = 0;
@@ -59,10 +70,13 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
   // cart: identical lines merge, survive a reload, corrupt storage is ignored
   await page.evaluate(() => { localStorage.clear(); });
   await page.reload({ waitUntil: 'networkidle' });
-  await page.evaluate(() => { document.querySelectorAll('.quick')[2].click(); });
-  await page.waitForTimeout(1100);
-  await page.evaluate(() => { document.querySelectorAll('.quick')[2].click(); });
-  await page.waitForTimeout(1100);
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(() => document.querySelector('[data-open="twist"]').click());
+    await page.waitForFunction(() => document.getElementById('studioLoading').hidden, null, { timeout: 15000 });
+    await page.evaluate(() => document.getElementById('addBtn').click());
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+  }
   const stored = JSON.parse(await page.evaluate(() => localStorage.getItem('lumis.cart.v1')));
   check('identical lines merge', stored.length === 1 && stored[0].qty === 2, JSON.stringify(stored));
   await page.reload({ waitUntil: 'networkidle' });
@@ -84,23 +98,23 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
   const pad = await page.evaluate(() => scrollY);
   check('mouse wheel eases to the exact distance, trackpad stays native', mid < 700 && Math.abs(end - 700) < 1 && Math.abs(pad - 720) < 1, `${mid} -> ${end}, +20 -> ${pad}`);
 
-  // typography: buttons, labels and menu use Manrope at small sizes; titles use Bodoni
-  const fonts = await page.evaluate(() => ['.btn', '.fine', '.cart', '.title'].map((s) => {
+  // typography (light design, Dec 2026): Manrope everywhere, Bodoni only for the LUMIS wordmark
+  const fonts = await page.evaluate(() => ['.btn', '.fine', '.cart', '.h2', '.wordmark'].map((s) => {
     const cs = getComputedStyle(document.querySelector(s)); return [s, cs.fontFamily.split(',')[0].replace(/"/g, ''), parseFloat(cs.fontSize)];
   }));
-  const fontsOk = fonts.slice(0, 3).every(([, f, px]) => f === 'Manrope' && px <= 14) && fonts[3][1] === 'Bodoni Moda';
-  check('typography: Manrope for controls, Bodoni for titles', fontsOk, fonts.map((f) => f.join(' ')).join(' | '));
+  const fontsOk = fonts.slice(0, 4).every(([, f]) => f === 'Manrope') && fonts[4][1] === 'Bodoni Moda';
+  check('typography: Manrope for text and controls, Bodoni for the wordmark', fontsOk, fonts.map((f) => f.join(' ')).join(' | '));
 
-  // no top bar and no tour; "Vezi colecția" brings the collection title to the top; the cart stays in its corner
+  // a slim header with the cart, no tour; "Vezi colecția" brings the collection title just under the header
   await page.goto(url, { waitUntil: 'networkidle' });
-  const bare = await page.evaluate(() => !document.getElementById('tour') && !document.querySelector('header, nav'));
+  const bare = await page.evaluate(() => !document.getElementById('tour') && getComputedStyle(document.querySelector('header.bar')).position === 'sticky');
   await page.evaluate(() => document.querySelector('.hero [data-go="colectie"]').click());
   await page.waitForTimeout(1600);
   const land = await page.evaluate(() => {
     const t = document.getElementById('h-col').getBoundingClientRect(), c = document.getElementById('cartBtn').getBoundingClientRect();
     return { top: Math.round(t.top), cartRight: Math.round(innerWidth - c.right), cartTop: Math.round(c.top), fixed: getComputedStyle(document.getElementById('cartBtn')).position };
   });
-  check('no bar or tour; links land at the top; cart stays in the corner', bare && land.top > 0 && land.top < 260 && land.fixed === 'fixed' && land.cartRight < 40 && land.cartTop < 40, JSON.stringify(land));
+  check('sticky header, no tour; links land under the header; cart in the top right', bare && land.top > 40 && land.top < 260 && land.cartRight < 80 && land.cartTop < 40, JSON.stringify(land));
 
   // the customer's photo is gone after the sheet closes and does not come back on reopening
   await page.evaluate(() => document.querySelector('[data-open="litofanie"]').click());

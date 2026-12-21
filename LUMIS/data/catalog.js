@@ -89,3 +89,76 @@ export const PRODUCTS = [
 ];
 
 export const byId = (list, id) => list.find((x) => x.id === id);
+
+// Pendants (lustre): sphere shades hung from a ready-made, CE-marked E27 cord set. Shapes in lampa/lustra.py.
+// Prices are not set yet: `price: null` shows "Preț la lansare".
+// Written out in full (no templates) so tools/build_standalone.py can find and inline every image.
+export const PENDANT_IMAGES = {
+  trio: {
+    thumb: 'img/lustra-trio-zi-640.webp',
+    day: { src: 'img/lustra-trio-zi-1160.webp', srcset: 'img/lustra-trio-zi-640.webp 640w, img/lustra-trio-zi-1160.webp 1160w' },
+    night: { src: 'img/lustra-trio-seara-1160.webp', srcset: 'img/lustra-trio-seara-640.webp 640w, img/lustra-trio-seara-1160.webp 1160w' }
+  },
+  twist: {
+    thumb: 'img/lustra-twist-zi-640.webp',
+    day: { src: 'img/lustra-twist-zi-1160.webp', srcset: 'img/lustra-twist-zi-640.webp 640w, img/lustra-twist-zi-1160.webp 1160w' },
+    night: { src: 'img/lustra-twist-seara-1160.webp', srcset: 'img/lustra-twist-seara-640.webp 640w, img/lustra-twist-seara-1160.webp 1160w' }
+  },
+  ribbed: {
+    thumb: 'img/lustra-ribbed-zi-640.webp',
+    day: { src: 'img/lustra-ribbed-zi-1160.webp', srcset: 'img/lustra-ribbed-zi-640.webp 640w, img/lustra-ribbed-zi-1160.webp 1160w' },
+    night: { src: 'img/lustra-ribbed-seara-1160.webp', srcset: 'img/lustra-ribbed-seara-640.webp 640w, img/lustra-ribbed-seara-1160.webp 1160w' }
+  },
+  wave: {
+    thumb: 'img/lustra-wave-zi-640.webp',
+    day: { src: 'img/lustra-wave-zi-1160.webp', srcset: 'img/lustra-wave-zi-640.webp 640w, img/lustra-wave-zi-1160.webp 1160w' },
+    night: { src: 'img/lustra-wave-seara-1160.webp', srcset: 'img/lustra-wave-seara-640.webp 640w, img/lustra-wave-seara-1160.webp 1160w' }
+  }
+};
+
+export const SHADES = [
+  { id: 'twist', name: 'Twist', note: '22 de nervuri ascuțite, în spirală.' },
+  { id: 'ribbed', name: 'Ribbed', note: '40 de nervuri verticale, fine.' },
+  { id: 'wave', name: 'Wave', note: 'Nervuri care se unduiesc pe înălțime.' }
+];
+
+export const COLLARS = [
+  { id: 'champagne', name: 'Champagne', hex: '#C9AE7C' },
+  { id: 'alb', name: 'Alb', hex: '#ECE8E1' },
+  { id: 'negru', name: 'Negru', hex: '#1F1E1D' }
+];
+
+export const PENDANTS = [
+  {
+    id: 'sfera', name: 'Sfera', lamps: 1, price: null,
+    short: 'O sferă de 20 cm, cu textura la alegere.',
+    long: 'O sferă printată 3D, de aproximativ 20 cm, deschisă jos ca lumina să cadă și pe masă. Ziua textura prinde lumina din cameră; seara abajurul se aprinde cald, iar nervurile apar în tonuri diferite.',
+    defaults: { shades: ['twist'], collar: 'champagne' }
+  },
+  {
+    id: 'trio', name: 'Trio', lamps: 3, price: null,
+    short: 'Trei sfere pe o rozetă rotundă, la înălțimi diferite.',
+    long: 'Trei sfere de aproximativ 20 cm, fiecare cu textura ei, agățate de o rozetă rotundă de 23 cm. Lungimea fiecărui cablu se potrivește la montaj, ca să alegi tu cum cad. Sferele sunt mai late decât distanța dintre cabluri, așa că atârnă mereu la înălțimi diferite.',
+    defaults: { shades: ['ribbed', 'twist', 'wave'], collar: 'champagne' }
+  }
+];
+
+// The cards on the page, in order: a pendant with a preset, or a table lamp from PRODUCTS.
+export const CARDS = [
+  { kind: 'pendant', product: 'trio', shades: ['ribbed', 'twist', 'wave'], name: 'Trio', sub: 'Lustră · 3 sfere', images: PENDANT_IMAGES.trio, alt: 'lustra Trio cu trei sfere Ribbed, Twist și Wave, ziua, cu umbra unei ferestre pe perete' },
+  { kind: 'pendant', product: 'sfera', shades: ['twist'], name: 'Sfera', sub: 'Twist', images: PENDANT_IMAGES.twist, alt: 'lustra Sfera Twist, ziua' },
+  { kind: 'lamp', product: 'litofanie', name: 'Litofanie', sub: 'Lampă de masă · cu fotografia ta' },
+  { kind: 'pendant', product: 'sfera', shades: ['ribbed'], name: 'Sfera', sub: 'Ribbed', images: PENDANT_IMAGES.ribbed, alt: 'lustra Sfera Ribbed, ziua' },
+  { kind: 'pendant', product: 'sfera', shades: ['wave'], name: 'Sfera', sub: 'Wave', images: PENDANT_IMAGES.wave, alt: 'lustra Sfera Wave, ziua' },
+  { kind: 'lamp', product: 'wave', name: 'Wave', sub: 'Lampă de masă' },
+  { kind: 'lamp', product: 'twist', name: 'Twist', sub: 'Lampă de masă' },
+  { kind: 'lamp', product: 'ribbed', name: 'Ribbed', sub: 'Lampă de masă' }
+];
+
+export const PENDANT_SPECS = [
+  ['Dimensiuni', 'Sfera: Ø aprox. 20,5 cm, înaltă aprox. 17 cm. Rozeta: Ø 12 cm (o lampă) sau Ø 23 cm (Trio).'],
+  ['Lumină', 'Dulie E27: alegi tu becul, cald sau neutru, inclusiv un bec smart. Doar becuri LED; recomandăm cel mult 9 W.'],
+  ['Montaj', 'Se montează pe un kit de suspensie cu marcaj CE: cablu textil, dulie și traversă de tavan. Racordarea la rețea o face un electrician autorizat. Lungimea cablului se potrivește la montaj.'],
+  ['Material', 'PLA printat 3D, cu pereți de 1,6 mm. De aproape se văd liniile fine ale straturilor.'],
+  ['Stadiu', 'Lustrele sunt în prototip. Imaginile sunt randări, nu fotografii.']
+];

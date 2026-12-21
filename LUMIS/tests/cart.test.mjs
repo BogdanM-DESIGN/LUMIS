@@ -73,3 +73,27 @@ test('export lists the selection without personal data', () => {
   assert.equal(out.produse[0].soclu, 'Con');
   assert.ok(!JSON.stringify(out).includes('eu.jpg'));
 });
+
+// Pendants (lustre): their own line shape, merged by product + shades + collar.
+test('pendant lines are validated, merged and exported', () => {
+  const trio = { product: 'trio', shades: ['ribbed', 'twist', 'wave'], collar: 'champagne' };
+  let lines = addLine([], trio, 1);
+  lines = addLine(lines, { ...trio, shades: ['ribbed', 'twist', 'wave'] }, 2);
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].qty, 3);
+  lines = addLine(lines, { product: 'sfera', shades: ['wave'], collar: 'negru' }, 1);
+  assert.equal(count(lines), 4);
+  assert.equal(lineKey(lines[0]), 'trio|ribbed+twist+wave|champagne');
+  const mem = new Map();
+  const store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  assert.ok(persist(store, lines));
+  assert.deepEqual(restore(store), lines);
+  // wrong number of shades, unknown shade or collar: dropped on restore
+  mem.set(STORAGE_KEY, JSON.stringify([{ product: 'trio', shades: ['twist'], collar: 'champagne', qty: 1 },
+    { product: 'sfera', shades: ['nope'], collar: 'alb', qty: 1 }, { product: 'sfera', shades: ['twist'], collar: 'auriu', qty: 1 }]));
+  assert.deepEqual(restore(store), []);
+  const out = JSON.parse(exportSelection(lines, new Date('2026-12-21T00:00:00Z')));
+  assert.equal(out.produse[0].model, 'Lustră Trio');
+  assert.deepEqual(out.produse[0].abajururi, ['Ribbed', 'Twist', 'Wave']);
+  assert.equal(subtotal(lines).unpriced, 4);
+});
