@@ -59,6 +59,7 @@ function paintStory() {
   const p = Math.min(1, Math.max(0, -r.top / Math.max(1, story.offsetHeight - innerHeight)));
   const t = Math.min(1, Math.max(0, (p - 0.05) / 0.4));
   story.style.setProperty('--dusk', (t * t * (3 - 2 * t)).toFixed(3));
+  story.style.setProperty('--p', p.toFixed(3));
   const on = story.classList.contains('on');
   if (!on && p >= ON_AT) story.classList.add('on');
   else if (on && p < OFF_BELOW) story.classList.remove('on');
@@ -488,4 +489,95 @@ if ('IntersectionObserver' in window && !reduce()) {
     el.style.setProperty('--d', `${[...el.parentElement.children].indexOf(el) * 90}ms`);
     io.observe(el);
   });
+}
+
+/* ---------- motion layer 2026: hero lamp, word-by-word headline, pointer light, compare hint ---------- */
+if (!reduce()) {
+  // LUMIS lights up one letter at a time (the CSS owns the timing)
+  const mark = $('.hero-mark');
+  if (mark) {
+    const text = mark.textContent.trim();
+    mark.textContent = '';
+    [...text].forEach((ch, i) => {
+      const s = document.createElement('span');
+      s.className = 'lt';
+      s.textContent = ch;
+      s.style.setProperty('--i', i);
+      mark.append(s);
+    });
+  }
+
+  // the intro headline is split into words so each one can warm up on scroll
+  const head = $('.intro .title');
+  if (head) {
+    const words = head.textContent.trim().split(/\s+/);
+    head.textContent = '';
+    words.forEach((w, i) => {
+      const s = document.createElement('span');
+      s.className = 'w';
+      s.style.setProperty('--wi', i);
+      s.textContent = w;
+      head.append(s);
+      if (i < words.length - 1) head.append(' ');
+    });
+  }
+
+  // thin warm line at the top that fills as the page scrolls (browsers with scroll-driven animations)
+  if (window.CSS?.supports?.('animation-timeline: scroll()')) {
+    const f = document.createElement('div');
+    f.className = 'filament';
+    f.setAttribute('aria-hidden', 'true');
+    document.body.append(f);
+  }
+
+  // mouse only: light and a slight lean on the lamps, buttons that lean toward the pointer
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const clamp01 = (v) => Math.min(1, Math.max(0, v));
+    $$('.grid .item').forEach((li) => {
+      const media = $('.item-media', li);
+      let raf = 0, last = null;
+      const paint = () => {
+        raf = 0;
+        const r = media.getBoundingClientRect();
+        const x = clamp01((last.clientX - r.left) / r.width), y = clamp01((last.clientY - r.top) / r.height);
+        li.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+        li.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+        li.style.setProperty('--rx', `${((0.5 - y) * 5).toFixed(2)}deg`);
+        li.style.setProperty('--ry', `${((x - 0.5) * 6).toFixed(2)}deg`);
+      };
+      li.addEventListener('pointermove', (e) => { last = e; if (!raf) raf = requestAnimationFrame(paint); });
+      li.addEventListener('pointerleave', () => { li.style.setProperty('--rx', '0deg'); li.style.setProperty('--ry', '0deg'); });
+    });
+    $$('.hero-foot .btn, .personal-copy .btn').forEach((b) => {
+      b.classList.add('mag');
+      b.addEventListener('pointermove', (e) => {
+        const r = b.getBoundingClientRect();
+        b.style.setProperty('--tx', `${((e.clientX - r.left - r.width / 2) * 0.16).toFixed(1)}px`);
+        b.style.setProperty('--ty', `${((e.clientY - r.top - r.height / 2) * 0.24).toFixed(1)}px`);
+      });
+      b.addEventListener('pointerleave', () => { b.style.setProperty('--tx', '0px'); b.style.setProperty('--ty', '0px'); });
+    });
+  }
+
+  // once, when the stinsă/aprinsă slider comes into view, it sweeps across to show it can be dragged
+  if ('IntersectionObserver' in window) {
+    let touched = false;
+    ['pointerdown', 'keydown'].forEach((ev) => range.addEventListener(ev, () => { touched = true; }, { passive: true }));
+    const demo = new IntersectionObserver(([en]) => {
+      if (!en.isIntersecting) return;
+      demo.disconnect();
+      const keys = [50, 20, 82, 50], D = 2800, t0 = performance.now();
+      const step = (now) => {
+        if (touched) return;
+        const k = Math.min(1, (now - t0) / D), seg = k * (keys.length - 1);
+        const i = Math.min(keys.length - 2, Math.floor(seg)), f = seg - i, e = f * f * (3 - 2 * f);
+        const v = keys[i] + (keys[i + 1] - keys[i]) * e;
+        range.value = Math.round(v);
+        compare.style.setProperty('--pos', `${v.toFixed(1)}%`);
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, { threshold: 0.6 });
+    demo.observe(compare);
+  }
 }
