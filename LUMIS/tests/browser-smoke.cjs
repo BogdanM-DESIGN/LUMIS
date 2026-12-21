@@ -22,14 +22,14 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/index.html`;
-  // headless Chrome has no usable WebGPU: the tests run on the WebGL 2 path
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (/Content Security Policy|Refused to/.test(m.text())) errors.push(m.text()); });
   page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
-  await page.goto(url, { waitUntil: 'networkidle' });
+  // headless Chrome has no usable WebGPU: the house is tested on the WebGL 2 path
+  await page.goto(url + '?webgl', { waitUntil: 'networkidle' });
 
   const root = () => page.evaluate(() => [...document.documentElement.classList]);
   await page.waitForFunction(() => ['has-3d', 'no-3d'].some((c) => document.documentElement.classList.contains(c)), null, { timeout: 120000 });
@@ -49,6 +49,10 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
   await page.evaluate(() => { const b = document.querySelector('#lustre [data-switch]'); if (b.getAttribute('aria-pressed') !== 'true') b.click(); });
   const lit = await page.evaluate(() => window.LUMIS.rooms.lit());
   check('the camera reaches the dining room, lamps stay on', lit.includes('salon') && lit.includes('masa'), lit.join());
+
+  // the rest is about the page itself; the pictures-only house keeps it quick on a machine without a GPU
+  const flat = url + '?no3d';
+  await page.goto(flat, { waitUntil: 'networkidle' });
 
   // collection images must take up space (an inline wrapper once collapsed them to 0 px)
   await page.evaluate(() => document.getElementById('colectie').scrollIntoView());
@@ -112,7 +116,7 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
   check('corrupt storage starts an empty cart', (await page.textContent('#cartCount')) === '0');
 
   // mouse wheel: eases, and lands where the wheel asked for
-  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.goto(flat, { waitUntil: 'networkidle' });
   await page.evaluate(() => scrollTo(0, 400));
   await page.waitForTimeout(400);
   await page.mouse.move(600, 400);
@@ -162,7 +166,7 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
   check('the photo is cleared when the sheet closes', after.clear && after.place && after.label === 'Încarcă o fotografie' && !after.stored, JSON.stringify(after));
 
   // direct links: a link opens the configured lamp, choices update it, closing removes it
-  await page.goto(url + '#lampa/twist/con/grafit/lumina', { waitUntil: 'networkidle' });
+  await page.goto(flat + '#lampa/twist/con/grafit/lumina', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.getElementById('productDlg').open && document.getElementById('studioLoading').hidden, null, { timeout: 15000 });
   const opened = await page.evaluate(() => [document.getElementById('pName').textContent, document.getElementById('vBase').textContent, document.getElementById('vColor').textContent].join('/'));
   check('a direct link opens the configured lamp', opened === 'Twist/Con/Grafit', opened);
@@ -173,20 +177,20 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
   await page.waitForFunction(() => location.hash === '');
   const h2 = await page.evaluate(() => location.hash);
   check('the link follows the configuration and clears on close', h1 === '#lampa/twist/galet/grafit/lumina' && h2 === '', `${h1} -> "${h2}"`);
-  await page.goto(url + '#lampa/nu-exista', { waitUntil: 'networkidle' });
+  await page.goto(flat + '#lampa/nu-exista', { waitUntil: 'networkidle' });
   check('an unknown link leaves the sheet closed', !(await page.evaluate(() => document.getElementById('productDlg').open)));
 
   // no sideways scrolling on small and large screens
   const wide = [];
   for (const [w, h] of [[360, 740], [390, 844], [768, 1024], [1440, 900]]) {
     await page.setViewportSize({ width: w, height: h });
-    await page.goto(url + '?no3d', { waitUntil: 'networkidle' });
+    await page.goto(flat, { waitUntil: 'networkidle' });
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wide.push(w);
   }
   check('no sideways scrolling at 360, 390, 768 and 1440 px', wide.length === 0, wide.join());
 
   // without 3D the cord still turns the light on (rendered pictures); without JavaScript the page is complete
-  await page.goto(url + '?no3d', { waitUntil: 'networkidle' });
+  await page.goto(flat, { waitUntil: 'networkidle' });
   await page.focus('.cord');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.documentElement.classList.contains('salon-lit'), null, { timeout: 8000 });

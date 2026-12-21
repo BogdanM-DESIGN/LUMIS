@@ -47,32 +47,48 @@ room and the page: the headline, the header and a warm pool on the page follow t
 
 ## Rooms (in walking order)
 
-1. **Hero, living room** — bottle-green plaster, dark walnut sideboard, linen, a tall French window to the garden.
-   Sfera Twist over a round side table, a pull cord. Live light and shadows.
-2. **Dining** — ochre plaster, dark oak table. Lustra Trio. (phase 3)
-3. **Bedroom** — oxblood plaster, linen bed, walnut nightstand. Twist table lamp. (phase 3)
-4. **Reading corner** — ink-blue plaster, armchair, shelf. Litofanie. (phase 3)
-5. **Finale** — the camera leaves through a window; the house at night, the visited rooms glowing. (phase 3)
+All in one Blender file (`tools/blender/casa.py`), real scale, four rooms in a row joined by doorways.
+
+| k | id | room | lamp | link |
+|---|---|---|---|---|
+| 0 | `salon` | living room, bottle-green plaster, sideboard, French window | Sfera Twist with a pull cord | pendants |
+| 1 | `masa` | dining room, ochre plaster, oak table | Lustra Trio | `trio` |
+| 2 | `pat` | bedroom, oxblood plaster, linen bed | Twist table lamp | `twist` |
+| 3 | `citit` | reading corner, ink-blue plaster, armchair, books | Litofanie | `litofanie` |
+| 4 | `afara` | the house from the garden, at night | the four rooms, as the visitor left them | collection |
+
+After the walk: the light lab (`#lumina`, inside the third-to-fourth room break), the collection, the photo lamp,
+the workshop, the finale.
 
 ## Light
 
-Baked in Blender 5.3 (bpy) with Cycles, real scale in metres, light in watts. Per room: `dusk` (sky only) and
-`lamp` (that room's lamp only). The browser adds them in linear space: `dusk + lamp × intensity × colour(K)`.
-The hero room also has an `albedo` map: its lamp is a live, shadowed point light (it swings when the cord is pulled,
-so the shadows sweep), and its baked map holds only the indirect light. Tone mapping is AgX in both Blender and
-three.js with the same exposure, so posters and live frames match.
+Baked with Cycles, light only, for a **white** lamp: `dusk` (sky only) and `lamp` (that room's lamp only), plus
+`albedo` and `normal`. `tools/blender/export_house.py` denoises the two light bakes (OpenImageDenoise, guided by
+albedo and normals), multiplies them by the albedo and writes 8-bit WebP with a linear scale in `scene/house.json`.
+The browser adds them: `dusk + lamp × level × colour(K)`. So one bake serves every brightness and temperature.
 
-## Cameras
+Live light, with real shadows, exists only where something moves: the hero pendant (it swings when the cord is
+pulled) and the light lab. Bloom and light shafts are restrained; ambient occlusion is in the bakes.
 
-Defined once in `data/scenes.json` (Blender coordinates) and used by both Blender (posters) and the site:
-separate shots for portrait phones (aspect < 0.85), laptops and ultrawide (> 2.0). Walk-through cameras follow a
-spline between room shots, driven by ScrollTrigger (phase 3).
+**Not used, and why:** GLB with Meshopt and KTX2 textures. Their decoders are WebAssembly in workers, which the
+site's strict security policy (`script-src 'self'`) and the one-file version do not allow. Geometry is quantised
+buffers in JSON instead; maps are WebP with a half-size tier for phones.
+
+## Files
+
+- `js/casa/app.js` starts everything; `house.js` is the renderer; `rooms.js` the switches and the light on the page;
+  `cord.js`, `walk.js`, `dimmer.js`, `lab.js` one interaction each; `stills.js` the version without WebGL.
+- `data/scenes.json`: the camera path, three versions (portrait, laptop, ultrawide), Blender coordinates.
+- `tools/posters.py`: pictures of each room, taken from the live scene, used before 3D loads and without WebGL or JS.
+- `tools/blender/catalog.py`: the catalogue pictures, unlit and lit, same camera.
+- Address switches for checking: `?webgl` (skip WebGPU), `?no3d` (pictures only).
 
 ## Motion rules
 
-- One signature moment: the cord. The lamp warms 1800 → 2700 K in ~1 s, the light front travels across the
-  headline. If nobody touches the cord for 4 s, the lamp turns itself on.
+- One signature moment: the cord. The lamp warms 1800 → 2700 K in about a second and the light front crosses the
+  headline. If nobody touches the cord for 4 s, the lamp comes on by itself.
+- In the other rooms the lamp comes on after 1.3 s if the visitor has not used its switch. Lit lamps stay lit.
 - No fade-up on every section, no marquees, no cursor followers, no particles.
-- Reduced motion: no swing, no camera moves (crossfades instead), the lamp switches without a ramp.
+- Reduced motion: no swing, no camera flight (crossfades instead), lamps switch without a ramp.
 - Nothing flashes: lamps ramp, never strobe.
-- Lenis smooth scrolling only with a mouse and without reduced motion; never on touch.
+- Lenis softens only a mouse wheel; never on touch or with reduced motion. The page scroll is never captured.

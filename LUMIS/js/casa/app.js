@@ -3,6 +3,7 @@ import { initRooms } from './rooms.js';
 import { initCord } from './cord.js';
 import { initWalk } from './walk.js';
 import { initDimmer } from './dimmer.js';
+import { createStills } from './stills.js';
 
 const doc = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -49,8 +50,18 @@ document.getElementById('lightAll').addEventListener('click', () => {
 
 const idleTime = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 300)));
 
+// no WebGL (or it failed): the same walk with rendered pictures
+async function startStills() {
+  doc.classList.remove('has-3d');
+  doc.classList.add('no-3d');
+  house.current = await createStills(document.getElementById('stage'), { asset: (u) => globalThis.LUMIS_FILES?.[u] || u });
+  house.current.moveTo(walk.u);
+  house.current.setDimmer(dimmer.bright, 0);
+  rooms.sync();
+  cord.wait();
+}
 async function start3d() {
-  if (q.has('no3d') || !canRender()) { doc.classList.add('no-3d'); cord.wait(); return; }
+  if (q.has('no3d') || !canRender()) { startStills(); return; }
   try {
     const { createHouse, asset } = await import('./house.js');
     const [manifest, cameras] = await Promise.all(['scene/house.json', 'data/scenes.json'].map((u) => fetch(asset(u)).then((r) => r.json())));
@@ -79,10 +90,7 @@ async function start3d() {
     doc.classList.add('house-ready');
   } catch (e) {
     console.warn('LUMIS: scena 3D nu a pornit, rămân imaginile randate.', e);
-    house.current = null;
-    doc.classList.remove('has-3d');
-    doc.classList.add('no-3d');
-    cord.wait();
+    startStills();
   }
 }
 function canRender() {

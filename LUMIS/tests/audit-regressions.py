@@ -1,4 +1,5 @@
-"""Regression checks for the independent audit; Python Playwright + Chromium.
+"""Regression checks for the independent audit; Python Playwright + Chromium. The 3D house is off (?no3d): these
+checks are about the product sheets, which have their own 3D preview.
 Serve this source tree first. Run: python tests/audit-regressions.py http://127.0.0.1:8092
 Synthetic fixtures only. An unpatched source is expected to fail.
 """
@@ -30,7 +31,7 @@ async def run():
   async def delayed(route):
    started.set();await release.wait();await route.fulfill(body=PNG,content_type='image/png');delivered.set()
   await page.route('**/delayed-photo.png',delayed)
-  await page.goto(URL,wait_until='networkidle')
+  await page.goto(URL+'/?no3d',wait_until='networkidle')
   await page.locator('[data-open="litofanie"]').first.click();await ready(page)
   await page.locator('#photoInput').set_input_files({'name':'synthetic.png','mimeType':'image/png','buffer':PNG});await started.wait()
   await page.locator('#productDlg [data-close]').click();await page.wait_for_function('!document.querySelector("#productDlg").open')
@@ -42,7 +43,7 @@ async def run():
   checks.append('late photo decode cannot restore a closed product photo');await page.close()
 
   page=await browser.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
-  await page.goto(URL+'/#lampa/wave',wait_until='networkidle');await ready(page)
+  await page.goto(URL+'/?no3d#lampa/wave',wait_until='networkidle');await ready(page)
   await page.evaluate('location.hash="#lampa/ribbed/con/grafit/lumina"')
   await page.wait_for_function('document.querySelector("#pName").textContent==="Ribbed"');await ready(page)
   await page.wait_for_timeout(150)
@@ -61,7 +62,7 @@ async def run():
   async def delayed_module(route):
    started.set();await release.wait();await route.continue_()
   await page.route('**/js/studio.js',delayed_module)
-  await page.goto(URL,wait_until='networkidle');await page.locator('[data-open="wave"]').first.click();await started.wait()
+  await page.goto(URL+'/?no3d',wait_until='networkidle');await page.locator('[data-open="wave"]').first.click();await started.wait()
   await page.locator('#productDlg [data-close]').click();await page.wait_for_function('!document.querySelector("#productDlg").open');await page.wait_for_timeout(50)
   await page.locator('[data-open="ribbed"]').first.click();release.set();await ready(page)
   assert await page.evaluate('window.studioContexts')==[True]
@@ -70,7 +71,7 @@ async def run():
   assert rejected==['type','size'];checks.append('photo type and byte limits reject invalid input before decoding');await page.close()
 
   for width,height in [(390,844),(360,640),(768,1024)]:
-   page=await browser.new_page(viewport={'width':width,'height':height});await page.goto(URL,wait_until='networkidle');await page.locator('[data-open="wave"]').first.click();await ready(page)
+   page=await browser.new_page(viewport={'width':width,'height':height});await page.goto(URL+'/?no3d',wait_until='networkidle');await page.locator('[data-open="wave"]').first.click();await ready(page)
    boxes=await page.evaluate("()=>{const b=document.querySelector('.viewer-bar').getBoundingClientRect(),n=document.querySelector('#viewerNote'),r=n.getBoundingClientRect();return {noteVisible:getComputedStyle(n).display!=='none',overlap:b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top,overflow:document.documentElement.scrollWidth>innerWidth}}")
    assert not boxes['overflow'];assert not (boxes['noteVisible'] and boxes['overlap']),boxes
    await page.close()

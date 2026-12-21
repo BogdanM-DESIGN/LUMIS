@@ -84,7 +84,7 @@
      "h": 0.1689330914587008,
      "r": 0.0535,
      "ceiling": 2.8,
-     "glow": 9.3404
+     "glow": 9.3284
     }
    ],
    "info": {
@@ -113,22 +113,22 @@
     "dusk": {
      "src": "scene/salon-dusk.webp",
      "small": "scene/salon-dusk-s.webp",
-     "scale": 0.034908
+     "scale": 0.034825
     },
     "lamp": {
      "src": "scene/salon-lamp.webp",
      "small": "scene/salon-lamp-s.webp",
-     "scale": 0.10677
+     "scale": 0.089986
     },
     "shade-dusk": {
      "src": "scene/salon-shade-dusk.webp",
      "small": "scene/salon-shade-dusk-s.webp",
-     "scale": 0.03841
+     "scale": 0.034454
     },
     "shade-lamp": {
      "src": "scene/salon-shade-lamp.webp",
      "small": "scene/salon-shade-lamp-s.webp",
-     "scale": 94.723289
+     "scale": 94.501686
     }
    }
   }

@@ -59,15 +59,16 @@ class Denoiser:
         return out
 
 
-def calm(a):
-    """Replace single hot pixels (paths that happened to hit the bulb) by their neighbourhood."""
+def clean(dn, a, al, no):
+    """Light only -> denoised. Lamp light arrives through few paths (most texels hold no sample at all), so
+    nothing may be thrown away as an outlier here: that would remove the light itself. Averaging 2 x 2 texels first gives
+    the denoiser four times the samples; the full-size pass brings the contact shadows back."""
     import cv2
-    m = cv2.medianBlur(a, 5)
-    l, lm = a.max(2), m.max(2)
-    hot = l > 5 * cv2.blur(lm, (5, 5)) + 0.02 * float(np.percentile(l, 99))
-    a = a.copy()
-    a[hot] = m[hot]
-    return a
+    h, w = a.shape[:2]
+    box = lambda x: cv2.resize(x, (w // 2, h // 2), interpolation=cv2.INTER_AREA)
+    soft = cv2.resize(np.maximum(dn(box(a), box(al), box(no)), 0), (w, h), interpolation=cv2.INTER_LINEAR)
+    fine = np.maximum(dn(a, al, no), 0)
+    return 0.5 * soft + 0.5 * fine
 
 
 def srgb(x):
@@ -115,13 +116,11 @@ def main(rooms):
             if key == 'normal' or (key == 'albedo' and rid != 'salon'):
                 continue
             a = np.load(p).astype(np.float32)
-            if key != 'albedo' and not key.startswith('shade'):
-                a = calm(a)
             if key.startswith('shade'):
                 a = 0.75 * np.maximum(dn(a), 0) + 0.25 * a          # keep the fine shading of the ribs
             elif key != 'albedo':
                 al, no = (albedo, normal) if a.shape == albedo.shape else (half(albedo), half(normal))
-                a = np.maximum(dn(a, al, no), 0) * al
+                a = clean(dn, a, al, no) * al
             pct, q = (99.95, 90) if key.startswith('shade') else (100, 84) if key == 'albedo' else (99.6, 86)
             maps[key] = save(a, f'{rid}-{key}', pct, q)
             if key == 'shade-lamp':     # mean radiance of each lit shade: the browser uses it for reflections

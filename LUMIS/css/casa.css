@@ -43,7 +43,9 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 .salon-lit .poster-on, .no-js .poster-on { opacity: 1; }
 .house { opacity: 0; transition: opacity .7s linear; }
 .has-3d .house { opacity: 1; }
-.no-3d .house { display: none; }
+.no-3d .house, .no-3d .poster-off:not(.still), .no-3d .poster-on:not(.still) { display: none; }
+.still-room { opacity: 0; transition: opacity .6s linear; filter: brightness(var(--stills, 1)); } .still-room.now { opacity: 1; }
+.still-room .poster { position: absolute; inset: 0; } .still-on { opacity: 0; }
 .wash { pointer-events: none; mix-blend-mode: soft-light; opacity: calc(var(--lamp) * .55); background: radial-gradient(circle at var(--lamp-x) var(--lamp-y), var(--lamp-c), rgb(0 0 0 / 0) 58%); }
 
 /* ---------- header ---------- */
@@ -113,7 +115,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .scene-links svg { transition: transform .35s var(--ease); } .scene-links :hover > svg { transform: translateX(5px); }
 
 .cord { position: fixed; left: 0; top: 0; z-index: 4; width: 0; height: 0; padding: 0; border: 0; background: none; color: inherit; opacity: 0; cursor: grab; touch-action: none; }
-.cord.placed { opacity: 1; } .no-3d .cord { position: absolute; left: 66%; top: 46svh; opacity: 1; }
+.cord.placed { opacity: 1; }
 .cord:active { cursor: grabbing; }
 .cord-hit { position: absolute; left: -28px; top: -62px; width: 56px; height: 104px; border-radius: 28px; }
 .cord:focus-visible { outline: none; } .cord:focus-visible .cord-hit { outline: 2px solid var(--lit); }
@@ -287,6 +289,10 @@ dialog::backdrop { background: rgb(4 7 14 / .74); }
 .no-js .stage { position: absolute; height: 100vh; } .no-js .scene { min-height: 0; } .no-js .scene-pin { position: relative; } .no-js .finale .scene-pin { align-items: flex-end; }
 .no-js .scene[data-room=masa] { background: url(../scene/poster-masa-landscape-on.webp) center / cover; } .no-js .scene[data-room=pat] { background: url(../scene/poster-pat-landscape-on.webp) center / cover; }
 .no-js .scene[data-room=citit] { background: url(../scene/poster-citit-landscape-on.webp) center / cover; } .no-js .scene[data-room=afara] { background: url(../scene/poster-afara-landscape-on.webp) center / cover; } .no-js #lightAll { display: none; }
+@media (max-aspect-ratio: 17/20) {
+  .no-js .scene[data-room=masa] { background-image: url(../scene/poster-masa-portrait-on.webp); } .no-js .scene[data-room=pat] { background-image: url(../scene/poster-pat-portrait-on.webp); }
+  .no-js .scene[data-room=citit] { background-image: url(../scene/poster-citit-portrait-on.webp); } .no-js .scene[data-room=afara] { background-image: url(../scene/poster-afara-portrait-on.webp); }
+}
 .no-js .lit-title, .no-js [data-lit-line] { color: var(--lit); }
 
 @media (prefers-reduced-motion: reduce) {
