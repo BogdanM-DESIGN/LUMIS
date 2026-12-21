@@ -52,8 +52,8 @@ export const PRODUCTS = [
     long: 'Ziua pare o lampă albă, cu un relief fin pe care abia îl observi. Seara, când o aprinzi, relieful devine fotografia ta. Abajurul are pereți între 0,8 și 3 mm: lumina trece ușor prin zonele subțiri și greu prin cele groase, așa că apar luminile, umbrele și detaliile imaginii. O amintire care stă discret pe noptieră și se arată când vrei tu.',
     off: 'Un abajur alb, cu un relief fin în care fotografia abia se ghicește.',
     on: 'Fotografia apare în lumină caldă, cu umbrele și detaliile ei.',
-    use: 'Pentru un loc drag, o casă, un chip sau o zi pe care vrei s-o păstrezi aproape.',
-    photoAlt: 'Lampă Litofanie pe soclu Galet alb cu inel champagne',
+    use: 'Pentru oamenii tăi: copiii, părinții, bunicii, o zi pe care vrei s-o păstrezi aproape.',
+    photoAlt: 'Lampă Litofanie pe soclu Galet alb cu inel champagne, cu o familie pe plajă în abajur',
     defaults: { base: 'galet', color: 'alb', ring: 'champagne' }, images: img('img/litofanie-seara-640.webp', 'img/litofanie-seara-1160.webp', 'img/litofanie-zi-640.webp', 'img/litofanie-zi-1160.webp')
   },
   {

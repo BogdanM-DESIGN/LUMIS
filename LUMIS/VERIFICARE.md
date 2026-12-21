@@ -18,6 +18,13 @@ Data: 26 octombrie 2026.
 - `lampa/overhang.py` verifică și cel mai subțire perete de lângă inel (minimum 0,8 mm). Înainte de corectură era 0,20 mm pe toate soclurile; acum e 0,85 mm (Galet), 3,65 mm (Monolit), 1,21 mm (Con). Punțile: cea mai lungă are 6,9 mm (locașurile din capac).
 - Perechile de imagini zi/seară din colecție sunt aliniate la cel mult 1 px, deci trecerea la hover nu sare.
 
+## Actualizarea din 21 decembrie 2026
+
+- Imaginea-exemplu a litofaniei e acum o familie pe plajă la apus (siluete desenate de `lampa/mostra/familie.py`, nu o fotografie cu oameni reali), în locul peisajului montan. A fost pusă pe abajur în randările Litofanie (zi și seară), camera de seară și panorama de deschidere (desktop și telefon) de `lampa/mostra/randari.py`. Randările originale sunt păstrate în `lampa/mostra/originale/`. **Rămân randări**, etichetate ca atare.
+- Butonul „Vezi poza ta pe lampă” (deschidere, personalizare, secțiunea de cadou) deschide Litofania și alegerea fotografiei în același click. Verificat în Chromium headless la 1440 × 900 și 390 × 844: fotografia aleasă apare pe lampa 3D, fără erori în pagină.
+- `node --test` (toate trec), `tests/browser-smoke.cjs` (14/14), `tests/audit-regressions.py` (6/6), `tests/lamp-audit.py` (2/2) au fost rulate după modificări.
+- Piese de test noi (`lampa/teste.py` → `lampa/print/teste/`): gulerul abajurului și partea de sus a soclului Monolit, tăiate din aceeași geometrie, plus o litofanie plată. Sunt solide închise, dintr-o singură bucată. **Nu au fost printate.**
+
 ## Verificat o dată, manual, în acest proiect
 
 - Capturi la lățimi simulate de 390, 768, 1280 și 1440 px. **Simulate, nu pe telefoane sau tablete reale.**

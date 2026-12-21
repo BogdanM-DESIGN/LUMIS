@@ -41,7 +41,11 @@ Masa de PLA din `print/dimensiuni.txt` e calculată pentru piesă plină. Cu set
 
 Înainte de print, `python lampa/fit.py` verifică în calculator că piesele și componentele de mai sus încap fără să se lovească.
 
-1. **Print de test (o dată):** printează `soclu-monolit` și un abajur cu umplere 10%, la viteză normală. Abajurul trebuie să intre în soclu și să se blocheze cu o răsucire de ~20°. Dacă e prea strâns sau prea larg, modifică `socket.clearance` în `spec.json` (implicit 0,25 mm) și regenerează.
+1. **Print de test (o dată), cu piesele mici din `print/teste/`** (le generează `python lampa/teste.py`):
+   - `test-baioneta-abajur.3mf`: doar gulerul unui abajur, cu cele 3 fante, 16 mm înălțime. Aceleași setări ca abajurul (2 pereți). Durează cât un sfert de abajur.
+   - `test-baioneta-soclu.3mf`: doar partea de sus a soclului Monolit, cu locașul și cele 3 știfturi, 15 mm. Strat 0,2 mm, 3 pereți, umplere 15%, fără suporturi.
+   - Gulerul trebuie să intre în locaș și să se blocheze cu o răsucire de ~20°. Dacă e prea strâns sau prea larg, modifică `socket.clearance` în `spec.json` (implicit 0,25 mm), rulează `python lampa/generate.py` și `python lampa/teste.py`, apoi printează din nou doar piesele de test. Abia după ce se potrivesc printezi piesele mari.
+   - `test-litofanie-plata.3mf`: o litofanie plată de 64 × 93 mm cu imaginea-exemplu, printată **în picioare** (cu talpa pe placă), cu aceleași setări ca abajurul litofanie (strat 0,12 mm, 1 perete, umplere 100%). Ține-o în fața unei lămpi sau a telefonului cu lanterna aprinsă: dacă imaginea e prea ștearsă, mărește `t_max`; dacă zonele luminoase sunt prea închise, micșorează `t_min` (nu sub 0,6 mm).
 2. Înfășoară banda LED pe stâlpul din capacul de jos, în spirală, cu LED-urile spre exterior. **Începe de la ~4 cm de la capac în sus**, cu capătul cu cablul jos: partea de jos a stâlpului e ascunsă în soclu și acolo lumina s-ar pierde. 50 cm înseamnă ~4,5 ture, cu ~1,5 cm între ture.
 3. Coboară cablul pe lângă stâlp și **așază-l în canalul deschis** din capac, până la marginea din spate. Nu trebuie trecut prin nicio gaură, deci mufa USB și întrerupătorul rămân afară.
 4. Toarnă alicele în tava inelară și fixează-le cu adeziv. Canalul cablului trece prin tavă între doi pereți, deci alicele nu ajung la cablu.
@@ -60,11 +64,19 @@ python lampa/litofanie.py foto.jpg --asezare fata                    # fata | fa
 
 Rezultatul e un fișier `.3mf` de aproximativ 25 MB. Peretele are între 0,8 mm (zonele luminoase) și 3,0 mm (zonele întunecate), plus o ramă mai groasă sus și jos. Prelucrarea pozei e aceeași ca în previzualizarea de pe site.
 
+Pentru o lampă de prezentare (pozele reale pentru site și reclame), printează litofania cu imaginea-exemplu:
+
+```
+python lampa/litofanie.py lampa/mostra/familie.png --asezare imprejur -o abajur-litofanie-familie.3mf
+```
+
+Imaginea-exemplu (`lampa/mostra/familie.png`, desenată de `lampa/mostra/familie.py`) e o ilustrație cu siluete, nu o fotografie cu oameni reali, deci se poate arăta liber. Pe site, aceeași imagine apare în randări (`lampa/mostra/randari.py` o pune pe abajur în locul peisajului montan). Când ai o fotografie reală de familie pe care ai voie s-o folosești, o poți pune în loc.
+
 Fotografia clientului se șterge după print, conform politicii de confidențialitate, care trebuie încă scrisă.
 
 ## Ce nu e verificat
 
-- Toleranța baionetei și cât de ușor se rotește: trebuie un print de test.
+- Toleranța baionetei și cât de ușor se rotește: trebuie un print de test (piesele din `print/teste/`).
 - Cât de uniform luminează banda LED prin difuzor și abajur.
 - Încălzirea: puterea de 3 W nu garantează că PLA-ul sau banda LED rămân reci. Pe un prototip supravegheat, măsoară temperatura ambiantă, banda, suportul și punctele apropiate de PLA la pornire, după 15/30/60 minute și până la stabilizare, inclusiv în condițiile maxime de utilizare declarate. Compară măsurătorile cu limitele componentelor și filamentului alese. Un test de o oră sau un rezultat CAD nu certifică siguranța; nu lăsa primul prototip nesupravegheat.
 - Contrastul litofaniei reale, cu filamentul ales. Se ajustează din `t_min` / `t_max` în `spec.json`.

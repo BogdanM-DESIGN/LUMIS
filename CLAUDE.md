@@ -22,4 +22,4 @@ Preserve approved LUMIS identity and the four-lamp opening. Never present render
 Use `lumis-token-efficiency` when optimising usage. Search current source/diffs first, load only relevant skills and keep tool output bounded. Preserve required verification and report savings only if usage was actually measured.
 
 ## Source and checks
-Current active site and lamp source is `LUMIS/` on `claude/lumis-v2`; archives and proposal folders are historical. Run relevant existing tests after code changes. For this skills-only installation use `python tools/verify_skills.py`; no site or CAD change is intended.
+Current active site and lamp source is `LUMIS/` on `claude/lumis-v3` (from 21 Dec 2026; `claude/lumis-v2` is the previous state); archives and proposal folders are historical. Run relevant existing tests after code changes. For this skills-only installation use `python tools/verify_skills.py`; no site or CAD change is intended.

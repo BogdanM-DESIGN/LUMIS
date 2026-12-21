@@ -348,3 +348,27 @@ body { font-size: 14px; line-height: 1.75; letter-spacing: 0; }
   .item-desc { font-size: 13px; }
   .personal-copy > .title { margin-bottom: 26px; }
 }
+
+/* Photo-first: try your own photo from the opening, the personalisation section and the gift band. */
+.hero-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-ghost { background: rgba(255, 255, 255, .08); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.btn-ghost:hover { background: rgba(255, 255, 255, .18); }
+.personal-cta { display: flex; align-items: center; gap: 10px 22px; flex-wrap: wrap; }
+.personal-cta .link { font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
+.personal-copy .fine { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.badge { position: absolute; left: 12px; top: 12px; z-index: 2; pointer-events: none; }
+.gift { background: var(--night); color: #fff; padding-block: var(--space); text-align: center; }
+.gift-in { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.gift .cap { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
+.gift .title { max-width: 20ch; color: #fff; }
+.gift-list { list-style: none; padding: 0; margin: 26px 0 34px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px clamp(24px, 4vw, 64px); width: min(980px, 100%); border-top: 1px solid rgba(255, 255, 255, .18); }
+.gift-list li { padding-top: 22px; }
+.gift + .atelier { padding-top: var(--space); }
+.gift-list h3 { font-family: var(--mark); font-weight: 400; font-size: 22px; line-height: 1.25; margin-bottom: 6px; }
+.gift-list p { font-size: 13px; line-height: 1.8; color: rgba(255, 255, 255, .72); }
+@media (max-width: 640px) {
+  .hero-cta { width: 100%; }
+  .hero-cta .btn { flex: 1 1 auto; padding-inline: 18px; }
+  .gift-list { grid-template-columns: minmax(0, 1fr); gap: 0; text-align: left; }
+  .gift-list li { padding-block: 18px; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+}

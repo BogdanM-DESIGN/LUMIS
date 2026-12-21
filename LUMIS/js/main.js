@@ -107,6 +107,7 @@ grid.innerHTML = PRODUCTS.map((p) => `
   <li class="item" data-id="${p.id}">
     <div class="media-wrap">
     <button class="item-open" type="button" data-open="${p.id}" aria-label="Deschide ${esc(p.name)}: alege soclul, culoarea și inelul">
+      ${p.personal ? '<span class="chip glass badge" aria-hidden="true">Cu fotografia ta</span>' : ''}
       <span class="item-media">
         <img class="n" src="${p.images.night.src}" srcset="${p.images.night.srcset}" sizes="(max-width: 640px) 90vw, (max-width: 1000px) 45vw, 22vw" width="1161" height="1355" loading="lazy" decoding="async" alt="Randare: ${esc(p.photoAlt)}, aprinsă, seara">
         <img class="d" src="${p.images.day.src}" srcset="${p.images.day.srcset}" sizes="(max-width: 640px) 90vw, (max-width: 1000px) 45vw, 22vw" width="1161" height="1355" loading="lazy" decoding="async" alt="">
@@ -326,6 +327,16 @@ dlg.addEventListener('close', () => {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-open]');
   if (b) { e.preventDefault(); openProduct(b.dataset.open, b); }
+});
+// "Vezi poza ta pe lampă": open the lithophane and the file picker in the same click,
+// so the visitor goes from the page to their own photo on the lamp in one step.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-try]');
+  if (!b) return;
+  e.preventDefault();
+  const personal = PRODUCTS.find((x) => x.personal);
+  openProduct(personal.id, b);
+  $('#photoInput').click();
 });
 $('#pName').tabIndex = -1;
 

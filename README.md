@@ -4,6 +4,13 @@
 
 Lămpi decorative printate 3D: site de prezentare cu configurator și fișierele pentru lampa reală, din aceeași sursă.
 
+## Ce e nou (21 decembrie 2026)
+
+- Litofania arată o familie pe plajă în loc de munți: pe site, în randări și în configuratorul 3D.
+- „Vezi poza ta pe lampă”: vizitatorul își încarcă fotografia direct din prima pagină și o vede imediat pe lampă, în 3D.
+- Secțiune nouă „Un cadou care se aprinde” și eticheta „Cu fotografia ta” pe Litofanie.
+- Piese de test mici în `LUMIS/lampa/print/teste/` (baioneta abajur + soclu, litofanie plată): printează-le înaintea pieselor mari. Detalii în `LUMIS/lampa/GHID-PRINT.md`.
+
 **Stadiu: prelansare.** Nu există prețuri, firmă, plată sau fotografii ale produselor fabricate. Toate imaginile sunt randări digitale, iar site-ul spune asta. Nicio piesă nu a fost încă printată.
 
 ## Ce e aici
