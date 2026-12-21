@@ -11,6 +11,6 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
   'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder
 });
 const doc = await io.read(input);
-await doc.transform(dedup(), weld(), prune(), quantize({ quantizeTexcoord: 14, quantizePosition: 14 }),
+await doc.transform(dedup(), weld(), prune({ keepAttributes: true, keepLeaves: true }), quantize({ quantizeTexcoord: 14, quantizePosition: 14 }),
   meshopt({ encoder: MeshoptEncoder, level: 'high' }));
 await io.write(output, doc);

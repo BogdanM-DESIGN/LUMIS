@@ -1,4 +1,7 @@
-import { PRODUCTS, BASES, COLORS, RINGS, SPECS, ATELIER, MAX_QTY, CURRENCY, PENDANTS, SHADES, COLLARS, CARDS, PENDANT_IMAGES, KELVIN, byId } from '../data/catalog.js';
+import { PRODUCTS, BASES, COLORS, RINGS, SPECS, ATELIER, MAX_QTY, CURRENCY, PENDANTS, SHADES, COLLARS, PENDANT_IMAGES, byId } from '../data/catalog.js';
+import { gsap, Flip } from '../vendor/motion.min.js';
+import { cardsHtml, esc, priceText } from './cards.js';
+import { tableScale } from './scale.js';
 import { initPendants } from './lustra.js';
 import * as Cart from './cart.js';
 import { linkHash, parseLink } from './links.js';
@@ -8,8 +11,6 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
 const reduce = () => reduceMQ.matches;
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const priceText = (p) => (typeof p === 'number' ? `${p.toLocaleString('ro-RO')} ${CURRENCY}` : 'Preț la lansare');
 
 let storage = null;
 try { storage = window.localStorage; storage.getItem('x'); } catch { storage = null; }
@@ -40,113 +41,56 @@ function attachDrop(seg, getActive) {
   return place;
 }
 
-/* ---------- smooth anchor jumps (native wheel and trackpad scrolling stay untouched) ---------- */
+/* ---------- links inside the page ---------- */
 function goTo(id) {
   const t = document.getElementById(id);
-  const below = (document.querySelector(".bar")?.offsetHeight || 0) + 24; // the sticky header covers the top
+  const inRoom = t?.classList.contains('scene') || t?.classList.contains('lab');
+  const below = id === 'top' || inRoom ? 0 : ($('.bar')?.offsetHeight || 0) - 20;       // the header covers the top
   const y = id === 'top' || !t ? 0 : t.getBoundingClientRect().top + window.scrollY - below;
-  window.scrollTo({ top: y, behavior: reduce() ? 'auto' : 'smooth' });
+  // far jumps cut instead of flying through every room
+  const far = Math.abs(y - window.scrollY) > innerHeight * 3;
+  window.scrollTo({ top: y, behavior: reduce() || far ? 'auto' : 'smooth' });
 }
-$$('[data-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); goTo(a.dataset.go); }));
-
-/* ---------- the room: daylight fades with the scroll, then the lamp switches on ---------- */
-const story = $('#poveste');
-const ON_AT = 0.55, OFF_BELOW = 0.5; // hysteresis so the lamp never flickers at the threshold
-let storyQueued = false;
-function paintStory() {
-  storyQueued = false;
-  if (!story) return;
-  const r = story.getBoundingClientRect();
-  if (r.bottom < -50 || r.top > innerHeight + 50) return;
-  const p = Math.min(1, Math.max(0, -r.top / Math.max(1, story.offsetHeight - innerHeight)));
-  const t = Math.min(1, Math.max(0, (p - 0.05) / 0.4));
-  story.style.setProperty('--dusk', (t * t * (3 - 2 * t)).toFixed(3));
-  story.style.setProperty('--p', p.toFixed(3));
-  const on = story.classList.contains('on');
-  if (!on && p >= ON_AT) story.classList.add('on');
-  else if (on && p < OFF_BELOW) story.classList.remove('on');
-}
-const queueStory = () => { if (!storyQueued) { storyQueued = true; requestAnimationFrame(paintStory); } };
-addEventListener('scroll', queueStory, { passive: true });
-addEventListener('resize', queueStory);
-paintStory();
-
-/* ---------- mouse wheel: a short inertial finish ---------- */
-// Only for notched mouse wheels. Trackpads already have native momentum (small pixel deltas), and touch,
-// keyboard, zoom, horizontal scrolling and open dialogs stay native. Any other scroll cancels it.
-let wheelTarget = 0, wheelPos = 0, wheelRaf = 0, wheelLast = 0;
-function wheelCancel() { cancelAnimationFrame(wheelRaf); wheelRaf = 0; }
-function wheelStep(now) {
-  const dt = Math.min(40, now - wheelLast || 16.7);
-  wheelLast = now;
-  if (Math.abs(window.scrollY - wheelPos) > 2) { wheelCancel(); return; } // something else scrolled
-  const d = wheelTarget - wheelPos;
-  if (Math.abs(d) < 0.6) { window.scrollTo(0, wheelTarget); wheelRaf = 0; return; }
-  wheelPos += d * (1 - Math.exp(-dt / 85));
-  window.scrollTo(0, wheelPos);
-  wheelRaf = requestAnimationFrame(wheelStep);
-}
-addEventListener('wheel', (e) => {
-  if (reduce() || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented || document.querySelector('dialog[open]')) return;
-  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-  if (e.deltaMode === 0 && Math.abs(e.deltaY) < 45) return; // trackpad
-  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-go]');
+  if (!a) return;
   e.preventDefault();
-  if (!wheelRaf) { wheelTarget = wheelPos = window.scrollY; }
-  const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-  wheelTarget = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, wheelTarget + px));
-  if (!wheelRaf) { wheelLast = performance.now(); wheelRaf = requestAnimationFrame(wheelStep); }
-}, { passive: false });
-['pointerdown', 'touchstart', 'keydown'].forEach((ev) => addEventListener(ev, wheelCancel, { passive: true }));
+  if (a.dataset.filterGo) applyFilter(a.dataset.filterGo, false);
+  goTo(a.dataset.go);
+});
 
 /* ---------- atelier: text now, real photos when they exist ---------- */
 $('#atelierList').innerHTML = ATELIER.map((a) => `<li>
   ${a.photo ? `<img src="${a.photo.src}" srcset="${a.photo.srcset}" sizes="(max-width: 640px) 92vw, 30vw" width="${a.photo.width}" height="${a.photo.height}" loading="lazy" decoding="async" alt="${esc(a.photo.alt)}">` : ''}
   <h3>${esc(a.title)}</h3><p>${esc(a.text)}</p></li>`).join('');
 
-/* ---------- collection, rendered from the catalogue: pendants and table lamps, one list ---------- */
+/* ---------- collection: the cards are already in the page (tools/prerender.mjs) ---------- */
 const grid = $('#grid');
-const tune = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="15" r="2" fill="currentColor"/><circle cx="12" cy="8" r="2" fill="currentColor"/><circle cx="19" cy="13" r="2" fill="currentColor"/></svg>';
-const heart = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
-const cardId = (c) => (c.kind === 'pendant' ? `${c.product}-${c.shades.join('-')}` : c.product);
-grid.innerHTML = CARDS.map((c) => {
-  const lamp = c.kind === 'lamp' ? byId(PRODUCTS, c.product) : null;
-  const images = lamp ? lamp.images : c.images;
-  const alt = lamp ? `${lamp.photoAlt}, ${lamp.personal ? 'aprinsă, seara' : 'ziua'}` : c.alt;
-  const main = lamp && lamp.personal ? images.night : images.day;
-  const tags = [c.kind === 'pendant' ? 'pendant' : 'lamp', ...(lamp && lamp.personal ? ['foto'] : []), ...(c.rooms || [])].join(' ');
-  const open = c.kind === 'pendant'
-    ? `data-pendant="${c.product}" data-shades="${c.shades.join(',')}"`
-    : `data-open="${c.product}"`;
-  const price = priceText((lamp || byId(PENDANTS, c.product)).price);
-  const label = `${c.name} ${c.sub}`;
-  return `
-  <li class="card" data-tags="${tags}" data-fav-id="${cardId(c)}">
-    <button class="card-open" type="button" ${open} aria-label="Personalizează ${esc(label)}">
-      <span class="card-media">
-        <img src="${main.src}" srcset="${main.srcset}" sizes="(max-width: 700px) 96vw, (max-width: 1200px) 48vw, 32vw" width="1600" height="2000" loading="lazy" decoding="async" alt="Randare: ${esc(alt)}">
-      </span>
-      <span class="pill glass-dark">${tune}<span>Personalizează</span></span>
-      ${lamp && lamp.personal ? '<span class="tag">Cu fotografia ta</span>' : ''}
-    </button>
-    <button class="heart" type="button" aria-pressed="false" aria-label="Adaugă ${esc(label)} la favorite">${heart}</button>
-    <div class="card-row"><span><b>${esc(c.name)}</b> ${esc(c.sub)}</span><span>${price}</span></div>
-  </li>`;
-}).join('');
+if (!$('.card', grid)) grid.innerHTML = cardsHtml();
 const filters = $('#filters');
-function applyFilter(f) {
+function applyFilter(f, animate = true) {
+  const items = $$('.card', grid), state = animate && !reduce() ? Flip.getState(items, { props: 'opacity' }) : null;
   $$('[data-filter]', filters).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filter === f)));
   let shown = 0;
-  $$('.card', grid).forEach((li) => {
+  items.forEach((li) => {
     const on = f === 'toate' || (f === 'fav' ? favs.has(li.dataset.favId) : li.dataset.tags.split(' ').includes(f));
     li.hidden = !on; if (on) shown++;
   });
   $('#favEmpty').hidden = !(f === 'fav' && shown === 0);
+  $('#colCount').textContent = `${shown} ${shown === 1 ? 'model' : 'modele'}`;
+  if (state) Flip.from(state, { duration: 0.65, ease: 'power3.inOut', absolute: true, stagger: 0.015, prune: true,
+    onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.45, delay: 0.12, clearProps: 'all' }),
+    onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.94, duration: 0.25 }) });
 }
-filters?.addEventListener('click', (e) => {
+filters.addEventListener('click', (e) => {
   const b = e.target.closest('[data-filter]');
   if (b) applyFilter(b.dataset.filter);
 });
+// on a touch screen there is no hover: the lamps in the middle of the screen come on
+if (matchMedia('(hover: none)').matches && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('lit', e.isIntersecting)), { rootMargin: '-34% 0px -34% 0px' });
+  $$('.card', grid).forEach((li) => io.observe(li));
+}
 
 /* ---------- favourites: hearts on the cards, kept only in this browser ---------- */
 const FAV_KEY = 'lumis.fav.v1';
@@ -156,7 +100,7 @@ function paintFavs() {
   $$('.card', grid).forEach((li) => {
     const on = favs.has(li.dataset.favId), b = $('.heart', li);
     b.setAttribute('aria-pressed', String(on));
-    b.setAttribute('aria-label', `${on ? 'Scoate' : 'Adaugă'} ${$('.card-row b', li).textContent} ${on ? 'de la' : 'la'} favorite`);
+    b.setAttribute('aria-label', `${on ? 'Scoate' : 'Adaugă'} ${$('.card-name', li).textContent} ${on ? 'de la' : 'la'} favorite`);
   });
   const n = favs.size;
   $('#favCount').textContent = n; $('#favCount').hidden = n === 0;
@@ -179,52 +123,28 @@ $('#favBtn').addEventListener('click', () => {
 });
 paintFavs();
 
-/* ---------- menu ---------- */
+/* ---------- menu (a drawer on small screens) ---------- */
 const menuBtn = $('#menuBtn'), menu = $('#menu');
-const setMenu = (open) => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); };
-menuBtn.addEventListener('click', () => setMenu(menu.hidden));
-menu.addEventListener('click', (e) => {
-  const a = e.target.closest('a');
-  if (!a) return;
-  if (a.dataset.filterGo) applyFilter(a.dataset.filterGo);
-  setMenu(false);
-});
-document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.bar-left')) setMenu(false); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
-
-/* ---------- light: the same Sfera with three bulbs ---------- */
-const kSwitch = $('#kSwitch'), kImg = $('#kImg');
-if (kSwitch) {
-  kSwitch.innerHTML = KELVIN.map((k, i) => `<button type="button" data-k="${k.id}" aria-pressed="${i === 0}"><b>${esc(k.name)}</b><small>${esc(k.k)}</small></button>`).join('');
-  kSwitch.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-k]');
-    if (!b) return;
-    const k = KELVIN.find((x) => x.id === b.dataset.k);
-    $$('[data-k]', kSwitch).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    const swap = () => { kImg.srcset = k.img.srcset; kImg.src = k.img.src; kImg.alt = `Randare: Sfera Twist aprinsă seara cu un bec ${k.name.toLowerCase()}, ${k.k}`; };
-    if (reduce() || !kImg.animate) { swap(); return; }
-    kImg.animate([{ opacity: 1 }, { opacity: 0.25 }], { duration: 160, fill: 'forwards' }).onfinish = () => {
-      swap();
-      const show = () => kImg.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 380, fill: 'forwards' });
-      if (kImg.complete) show(); else kImg.addEventListener('load', show, { once: true });
-    };
-  });
-  // preload the other two so the switch is instant
-  KELVIN.slice(1).forEach((k) => { const i = new Image(); i.decoding = 'async'; i.srcset = k.img.srcset; i.sizes = kImg.sizes; });
-}
+const setMenu = (open) => { menu.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', String(open)); };
+menuBtn.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
+menu.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+document.addEventListener('click', (e) => { if (!e.target.closest('.bar-left')) setMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); menuBtn.focus(); } });
 
 /* ---------- lithophane compare slider ---------- */
 const compare = $('#compare'), range = $('#compareRange');
 range.addEventListener('input', () => compare.style.setProperty('--pos', `${range.value}%`));
-const compareP = $('#compareP'), rangeP = $('#compareRangeP');
-rangeP?.addEventListener('input', () => compareP.style.setProperty('--pos', `${rangeP.value}%`));
 
 /* ---------- dialogs: remember who opened them, give focus back on close ---------- */
 const openers = new WeakMap();
 function openDialog(dlg, opener) {
-  wheelCancel();
   openers.set(dlg, opener || document.activeElement);
-  dlg.showModal();
+  // the lamp travels from its card into the sheet, where the browser can animate between two views
+  const from = opener?.closest?.('.card')?.querySelector('.card-media'), to = $('.viewer', dlg);
+  if (!from || !to || !document.startViewTransition || reduce()) { dlg.showModal(); return; }
+  from.style.viewTransitionName = 'lamp';
+  const vt = document.startViewTransition(() => { from.style.viewTransitionName = ''; dlg.showModal(); to.style.viewTransitionName = 'lamp'; });
+  vt.finished.finally(() => { to.style.viewTransitionName = ''; });
 }
 $$('dialog').forEach((dlg) => {
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
@@ -270,15 +190,18 @@ function syncConfig(animate = true) {
   $('#photoField').hidden = !p.personal;
   $('#personalNote').hidden = !p.personal;
   placeBase(animate); placeRing(animate);
+  $('#pScale').innerHTML = tableScale(p.shade, sel.base);
   studio?.set({ shade: p.shade, base: sel.base, color: byId(COLORS, sel.color).hex, ring: sel.ring });
   if (dlg.open) setHash(linkHash(sel));
 }
 
+$('#pLevel').addEventListener('input', () => { const v = Number($('#pLevel').value) / 100; if (!sel.lit) setLit(true); studio?.setLevel(v); });
 function setLit(on, animate = true) {
   sel.lit = on;
   $$('[data-lit]', litSeg).forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.lit === 'on') === on)));
   viewer.classList.toggle('dark', on);
   placeLit(animate);
+  studio?.setLevel(Number($('#pLevel').value) / 100);
   studio?.setLit(on);
 }
 $$('[data-lit]', litSeg).forEach((b) => b.addEventListener('click', () => setLit(b.dataset.lit === 'on')));
@@ -380,6 +303,8 @@ async function openProduct(id, opener, config = null) {
   Object.assign(sel, { product: id, ...p.defaults, ...(config || {}), qty: 1 });
   $('#pName').textContent = p.name;
   $('#pPrice').textContent = priceText(p.price);
+  $('.buy-price', dlg).textContent = priceText(p.price);
+  $('#pLevel').value = 100;
   $('#pLong').textContent = p.long;
   $('#pTraits').innerHTML = [['Stinsă', p.off], ['Aprinsă', p.on], ['Se potrivește', p.use]]
     .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
@@ -567,114 +492,16 @@ renderCart();
 openFromHash();
 initPendants({ $, $$, esc, openDialog, addToCart, attachDrop, reduce, island });
 
-/* ---------- the shortcut dock appears once the opening photograph has scrolled away ---------- */
-const heroCard = $('.hero-card');
-if (heroCard && 'IntersectionObserver' in window) {
-  new IntersectionObserver(([en]) => document.body.classList.toggle('past-hero', !en.isIntersecting && en.boundingClientRect.top < 0))
-    .observe(heroCard);
-} else document.body.classList.add('past-hero');
-
-/* ---------- the collection's lamps settle in as they reach the view; nothing moves with reduced motion ---------- */
-if ('IntersectionObserver' in window && !reduce()) {
-  const items = $$('.cards .card'); // one authored entrance: the lamps of the collection
-  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
-    if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-  }), { rootMargin: '0px 0px -8% 0px' });
-  items.forEach((el, i) => {
-    if (el.getBoundingClientRect().top < innerHeight) return; // already on screen: leave it as it is
-    el.classList.add('rise');
-    el.style.setProperty('--d', `${[...el.parentElement.children].indexOf(el) * 90}ms`);
-    io.observe(el);
-  });
-}
-
-/* ---------- motion layer 2026: hero lamp, word-by-word headline, pointer light, compare hint ---------- */
-if (!reduce()) {
-  // LUMIS lights up one letter at a time (the CSS owns the timing)
-  const mark = $('.hero-mark');
-  if (mark) {
-    const text = mark.textContent.trim();
-    mark.textContent = '';
-    [...text].forEach((ch, i) => {
-      const s = document.createElement('span');
-      s.className = 'lt';
-      s.textContent = ch;
-      s.style.setProperty('--i', i);
-      mark.append(s);
-    });
-  }
-
-  // the intro headline is split into words so each one can warm up on scroll
-  const head = $('.intro .title');
-  if (head) {
-    const words = head.textContent.trim().split(/\s+/);
-    head.textContent = '';
-    words.forEach((w, i) => {
-      const s = document.createElement('span');
-      s.className = 'w';
-      s.style.setProperty('--wi', i);
-      s.textContent = w;
-      head.append(s);
-      if (i < words.length - 1) head.append(' ');
-    });
-  }
-
-  // thin warm line at the top that fills as the page scrolls (browsers with scroll-driven animations)
-  if (window.CSS?.supports?.('animation-timeline: scroll()')) {
-    const f = document.createElement('div');
-    f.className = 'filament';
-    f.setAttribute('aria-hidden', 'true');
-    document.body.append(f);
-  }
-
-  // mouse only: light and a slight lean on the lamps, buttons that lean toward the pointer
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    const clamp01 = (v) => Math.min(1, Math.max(0, v));
-    $$('.grid .item').forEach((li) => {
-      const media = $('.item-media', li);
-      let raf = 0, last = null;
-      const paint = () => {
-        raf = 0;
-        const r = media.getBoundingClientRect();
-        const x = clamp01((last.clientX - r.left) / r.width), y = clamp01((last.clientY - r.top) / r.height);
-        li.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
-        li.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
-        li.style.setProperty('--rx', `${((0.5 - y) * 5).toFixed(2)}deg`);
-        li.style.setProperty('--ry', `${((x - 0.5) * 6).toFixed(2)}deg`);
-      };
-      li.addEventListener('pointermove', (e) => { last = e; if (!raf) raf = requestAnimationFrame(paint); });
-      li.addEventListener('pointerleave', () => { li.style.setProperty('--rx', '0deg'); li.style.setProperty('--ry', '0deg'); });
-    });
-    $$('.hero-text .btn, .personal-copy .btn, .feat-copy .btn').forEach((b) => {
-      b.classList.add('mag');
-      b.addEventListener('pointermove', (e) => {
-        const r = b.getBoundingClientRect();
-        b.style.setProperty('--tx', `${((e.clientX - r.left - r.width / 2) * 0.16).toFixed(1)}px`);
-        b.style.setProperty('--ty', `${((e.clientY - r.top - r.height / 2) * 0.24).toFixed(1)}px`);
-      });
-      b.addEventListener('pointerleave', () => { b.style.setProperty('--tx', '0px'); b.style.setProperty('--ty', '0px'); });
-    });
-  }
-
-  // once, when the stinsă/aprinsă slider comes into view, it sweeps across to show it can be dragged
-  if ('IntersectionObserver' in window) {
-    let touched = false;
-    ['pointerdown', 'keydown'].forEach((ev) => range.addEventListener(ev, () => { touched = true; }, { passive: true }));
-    const demo = new IntersectionObserver(([en]) => {
-      if (!en.isIntersecting) return;
-      demo.disconnect();
-      const keys = [50, 20, 82, 50], D = 2800, t0 = performance.now();
-      const step = (now) => {
-        if (touched) return;
-        const k = Math.min(1, (now - t0) / D), seg = k * (keys.length - 1);
-        const i = Math.min(keys.length - 2, Math.floor(seg)), f = seg - i, e = f * f * (3 - 2 * f);
-        const v = keys[i] + (keys[i + 1] - keys[i]) * e;
-        range.value = Math.round(v);
-        compare.style.setProperty('--pos', `${v.toFixed(1)}%`);
-        if (k < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    }, { threshold: 0.6 });
-    demo.observe(compare);
-  }
+/* ---------- once, when the photo lamp comes into view, the slider sweeps to show it can be dragged ---------- */
+if (!reduce() && 'IntersectionObserver' in window) {
+  let touched = false;
+  ['pointerdown', 'keydown'].forEach((ev) => range.addEventListener(ev, () => { touched = true; }, { passive: true }));
+  const demo = new IntersectionObserver(([en]) => {
+    if (!en.isIntersecting) return;
+    demo.disconnect();
+    const at = { v: 50 };
+    gsap.timeline({ onUpdate() { if (touched) { this.kill(); return; } range.value = Math.round(at.v); compare.style.setProperty('--pos', `${at.v.toFixed(1)}%`); } })
+      .to(at, { v: 18, duration: 0.9, ease: 'sine.inOut' }).to(at, { v: 84, duration: 1.1, ease: 'sine.inOut' }).to(at, { v: 50, duration: 0.9, ease: 'sine.inOut' });
+  }, { threshold: 0.6 });
+  demo.observe(compare);
 }

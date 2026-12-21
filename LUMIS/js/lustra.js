@@ -1,13 +1,14 @@
 // Pendant configurator (lustre): composition, a shade per lamp, heights (preview only), collar colour.
 // The 3D preview loads only when the dialog opens. Nothing here is sent anywhere: the selection goes to
 // the same local cart as the table lamps.
+import { pendantScale } from './scale.js';
 import { PENDANTS, SHADES, COLLARS, PSIZES, PCOLORS, CORDS, CANOPIES, LENGTHS, PENDANT_DEFAULTS, PENDANT_SPECS, CURRENCY, MAX_QTY, byId } from '../data/catalog.js';
 
 export function initPendants({ $, $$, esc, openDialog, addToCart, attachDrop, reduce, island }) {
   const dlg = $('#lustraDlg');
   if (!dlg) return { open() {} };
   const form = $('#lconfig', dlg);
-  const sel = { product: 'trio', shades: ['ribbed', 'twist', 'wave'], collar: 'champagne', ...PENDANT_DEFAULTS, layout: 'trepte', lit: false, qty: 1 };
+  const sel = { product: 'trio', shades: ['ribbed', 'twist', 'wave'], collar: 'champagne', ...PENDANT_DEFAULTS, layout: 'trepte', lit: true, level: 1, qty: 1 };
   let studio = null, studioMod = null;
 
   const priceText = (p) => (typeof p === 'number' ? `${p.toLocaleString('ro-RO')} ${CURRENCY}` : 'Preț la lansare');
@@ -81,12 +82,14 @@ export function initPendants({ $, $$, esc, openDialog, addToCart, attachDrop, re
     $('#lLayoutField', dlg).hidden = p.lamps === 1;
     $('#lVCollar', dlg).textContent = byId(COLLARS, sel.collar).name;
     $('#lSummary', dlg).textContent = summary();
+    $('#lScale', dlg).innerHTML = pendantScale(sel.shades, sel.size);
+    $('.buy-price', dlg).textContent = priceText(p.price);
     $('#lTotal', dlg).textContent = sel.qty > 1 ? `${priceText(p.price)} · ${sel.qty} buc.` : priceText(p.price);
     $('#lQty', dlg).textContent = sel.qty;
     $('#lQtyMinus', dlg).disabled = sel.qty <= 1;
     $('#lQtyPlus', dlg).disabled = sel.qty >= MAX_QTY;
     placeComp(animate); placeLayout(animate); placeSize(animate); placeLength(animate);
-    studio?.set({ shades: [...sel.shades], collar: byId(COLLARS, sel.collar).hex, lit: sel.lit, layout: sel.layout,
+    studio?.set({ shades: [...sel.shades], collar: byId(COLLARS, sel.collar).hex, lit: sel.lit, level: sel.level, layout: sel.layout,
       size: sel.size, color: byId(PCOLORS, sel.color).hex, cord: byId(CORDS, sel.cord).hex, canopy: byId(CANOPIES, sel.canopy).hex });
   }
 
@@ -111,6 +114,10 @@ export function initPendants({ $, $$, esc, openDialog, addToCart, attachDrop, re
     sync(false);
   }));
   $('#lReset', dlg).addEventListener('click', () => studio?.reset());
+  $('#lLevel', dlg).addEventListener('input', (e) => {
+    sel.level = Number(e.target.value) / 100;
+    if (!sel.lit) $('[data-lit="on"]', litSeg).click(); else studio?.set({ level: sel.level });
+  });
   $('#lQtyMinus', dlg).addEventListener('click', () => { sel.qty = Math.max(1, sel.qty - 1); sync(false); });
   $('#lQtyPlus', dlg).addEventListener('click', () => { sel.qty = Math.min(MAX_QTY, sel.qty + 1); sync(false); });
   form.addEventListener('submit', (e) => {
@@ -154,8 +161,8 @@ export function initPendants({ $, $$, esc, openDialog, addToCart, attachDrop, re
       note.hidden = true;
       canvas.hidden = true;
       const img = $('#lFallback', dlg);
-      img.src = 'img/lustra-trio-zi-1160.webp';
-      img.alt = 'Randare: lustra Trio, ziua';
+      img.src = 'img/c-trio-on-960.webp';
+      img.alt = 'Randare: lustra Trio, aprinsă';
       img.hidden = false;
     }
   }

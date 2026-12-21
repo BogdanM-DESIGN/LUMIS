@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { shadeSurface, PENDANT } from './pendant-geometry.js';
 
-const DAY_BG = 0xF2EEE8, NIGHT_BG = 0x221C18;
+const DAY_BG = 0x2A3754, NIGHT_BG = 0x12182A; // the same dusk as the page
 const LAYOUTS = {
   1: { trepte: [[0, 0, 0]], cascada: [[0, 0, 0]] },
   // cords hang from the canopy's holes (72 mm from its centre); the spheres are wider than the
@@ -112,19 +112,19 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
   }
 
   function applyLight() {
-    const on = state.lit;
+    const on = state.lit, lv = state.level ?? 1;
     scene.background = new THREE.Color(on ? NIGHT_BG : DAY_BG);
-    glow.value = on ? 1.05 : 0;
+    glow.value = on ? 1.05 * lv : 0;
     const shadeCol = new THREE.Color(state.color);
     pla.color.copy(on ? shadeCol.clone().multiplyScalar(0.92) : shadeCol);
     glowTint.copy(new THREE.Color(1.0, 0.69, 0.40).lerp(shadeCol, 0.45));
     cordMat.color.set(state.cord);
     canopyMat.color.set(state.canopy);
-    hemi.intensity = on ? 0.18 : 1.1;
+    hemi.intensity = on ? 0.22 : 1.0;
     key.intensity = on ? 0 : 2.2;
     fill.intensity = on ? 0 : 0.5;
     renderer.toneMappingExposure = on ? 1.15 : 1.0;
-    lights.forEach((l) => { l.intensity = on ? 2.4e5 : 0; });
+    lights.forEach((l) => { l.intensity = on ? 2.4e5 * lv : 0; });
     collarMat.color.set(state.collar);
     const metal = state.collar.toUpperCase() === '#C9AE7C';
     collarMat.metalness = metal ? 0.55 : 0;
@@ -144,7 +144,9 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
     rig.rotation.y = spin;
     // tall viewers show the whole drop up to the canopy; short ones (phones) frame the spheres
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const hi = (canvas.clientHeight || 0) > 560 ? frame.ceiling + 20 : frame.lampsTop + 200, lo = -30;
+    const px = canvas.clientHeight || 600;
+    const hi = px > 560 ? frame.ceiling + 20 : frame.lampsTop + 200;
+    const lo = -30 - (hi + 30) * Math.min(0.32, 105 / px);
     const cy = (hi + lo) / 2;
     const d = Math.max((hi - lo) / 2 / t, frame.width / 2 / (t * cam.aspect)) * 1.08;
     cam.position.set(0, cy + 30, d);

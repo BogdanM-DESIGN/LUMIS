@@ -1,0 +1,62 @@
+// Scrolling walks through the house. The page scrolls natively (Lenis only softens a mouse wheel); the camera
+// follows with a little weight. Each room holds still while its text is on screen.
+import { gsap, ScrollTrigger, Lenis } from '../../vendor/motion.min.js';
+
+const ease = (t) => t * t * (3 - 2 * t);
+
+export function initWalk({ house, rooms, reduce, onRoom = () => {}, setStage }) {
+  const scenes = [...document.querySelectorAll('.scene[data-k]')].map((el) => ({ el, k: Number(el.dataset.k), id: el.dataset.room }));
+  const cam = { u: 0 };
+  let stops = [];
+  function layout() {
+    const vh = innerHeight, y = window.scrollY;
+    stops = scenes.map(({ el, k, id }) => {
+      const r = el.getBoundingClientRect(), top = r.top + y;
+      // the last scene keeps the reading room in view while it slides in, then leaves through the window
+      return id === 'afara' ? { k, from: top + vh * 0.75, to: top + r.height - vh, id } : { k, from: top, to: top + Math.max(0, r.height - vh), id };
+    });
+    update();
+  }
+  function goal(y) {
+    if (y <= stops[0].to) return stops[0].k;
+    for (let i = 0; i < stops.length; i++) {
+      const s = stops[i];
+      if (y >= s.from && y <= s.to) return s.k;
+      const n = stops[i + 1];
+      if (n && y > s.to && y < n.from) {
+        if (n.id === 'afara') { const st = n.from - innerHeight * 1.5; return s.k + ease(Math.min(1, Math.max(0, (y - st) / (n.from - st)))) * (n.k - s.k); }
+        return s.k + ease((y - s.to) / (n.from - s.to)) * (n.k - s.k);
+      }
+    }
+    return stops[stops.length - 1].k;
+  }
+  let shown = -1;
+  const apply = () => { house.current?.moveTo(cam.u); rooms.setWhere(cam.u); };
+  function update() {
+    const u = goal(window.scrollY);
+    if (reduce) {                       // no flight: fade out, change place, fade in
+      const at = Math.round(u);
+      if (at !== shown) { shown = at; setStage(false); setTimeout(() => { cam.u = at; apply(); setStage(true); }, 220); }
+    } else gsap.to(cam, { u, duration: 0.55, ease: 'power3.out', overwrite: true, onUpdate: apply });
+    const near = Math.round(u), s = scenes.find((x) => x.k === near && Math.abs(u - near) < 0.12);
+    onRoom(s ? s.id : null);
+  }
+  ScrollTrigger.create({ trigger: document.body, start: 0, end: 'max', onUpdate: update });
+  ScrollTrigger.addEventListener('refresh', layout);
+  addEventListener('resize', layout);
+  document.fonts?.ready.then(() => ScrollTrigger.refresh());
+  layout();
+  cam.u = goal(window.scrollY); apply();
+
+  // a mouse wheel moves in steps; soften those. Touch, trackpad momentum, keyboard and dialogs stay native.
+  let lenis = null;
+  if (!reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    lenis = new Lenis({ lerp: 0.13, wheelMultiplier: 1, smoothWheel: true, syncTouch: false, prevent: (n) => !!n.closest?.('dialog, .menu, .dim-pop') });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+    new MutationObserver(() => { if (document.querySelector('dialog[open]')) lenis.stop(); else lenis.start(); })
+      .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  }
+  return { layout, get lenis() { return lenis; }, get u() { return cam.u; } };
+}

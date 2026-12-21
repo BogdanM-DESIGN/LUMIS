@@ -151,7 +151,7 @@ export function createStudio(canvas, { reduceMotion = false } = {}) {
 
   let shade = null, rimMesh = null, base = null, plinth = null, photoTex = null, sampleTex = null;
   const state = { shade: null, base: null, color: '#E2DFD8', ring: 'champagne', lit: true, photo: null };
-  let glow = 1, glowTarget = 1, glowFrom = 1, glowT0 = 0;
+  let glow = 1, glowTarget = 1, glowFrom = 1, glowT0 = 0, level = 1;
 
   function replace(mesh, geo, mat) {
     if (mesh) { lamp.remove(mesh); mesh.geometry.dispose(); }
@@ -268,7 +268,11 @@ export function createStudio(canvas, { reduceMotion = false } = {}) {
       applyMaterials(); request();
     },
     setLit(on) {
-      state.lit = on; glowFrom = glow; glowTarget = on ? 1 : 0; glowT0 = performance.now(); request();
+      state.lit = on; glowFrom = glow; glowTarget = on ? level : 0; glowT0 = performance.now(); request();
+    },
+    setLevel(v) { // the dimmer: follows the finger, no easing
+      level = Math.min(1, Math.max(0.05, v));
+      if (state.lit) { glow = glowFrom = glowTarget = level; applyGlow(); request(); }
     },
     setPhoto(sourceCanvas) {
       if (photoTex) { photoTex.dispose(); photoTex = null; }

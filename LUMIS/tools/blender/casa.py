@@ -1,19 +1,24 @@
-"""LUMIS "house at dusk": one continuous house, baked in Blender for the website.
+"""LUMIS "house at dusk": one continuous house, built and lit in Blender, baked for the website.
 
-Every room is built here (metres, real scale), then for each room Cycles bakes:
-  dusk   - albedo x (direct + indirect) light from the blue-hour sky only
-  lamp   - albedo x light from that room's LUMIS lamp only (indirect only for the hero room,
-           whose direct light and shadows are drawn live in the browser)
-  albedo - only for the hero room, for the live light
-The browser adds dusk + lamp x intensity x colour temperature in linear space.
+Four rooms in a row (metres, real scale), joined by doorways, one LUMIS lamp type each:
+  salon  bottle-green limewash, Sfera Twist over a side table (the pull-cord room)
+  masa   ochre, Lustra Trio over a dining table
+  pat    oxblood, the Twist table lamp on a nightstand
+  citit  ink blue, Litofanie on a side table, books
+and `afara`: the garden and the front of the house, for the last shot.
 
-The lamps themselves come from the CAD code (lampa/lustra.py, lampa/geom.py) and are exported
-separately, unbaked, so the site can switch them on.
+Per room Cycles bakes, with a white lamp:
+  albedo, normal   the surfaces (they also guide the denoiser)
+  dusk             light from the blue-hour sky, direct and bounced
+  lamp             light from that room's lamp (bounced only in `salon`, whose direct light is live)
+and dusk + lamp for the lamp shades themselves (the light really passes through the 1.6 mm wall).
+The browser adds dusk + lamp x level x colour(K) in linear space.
 
-    python tools/blender/casa.py build --rooms hero --size 2048 --samples 256
-    python tools/blender/casa.py poster --rooms hero
+    python tools/blender/casa.py --rooms salon,masa,pat,citit,afara --size 2048 --samples 48
+    python tools/blender/export_house.py
 """
 import argparse
+import base64
 import json
 import math
 import os
@@ -24,622 +29,563 @@ import numpy as np
 import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import scena as S  # noqa: E402  helpers: materials, boxes, lathe, CAD lamps
+from piese import *  # noqa: E402,F401,F403
+from piese import S, H, SHADE_NTH, SHADE_NZ, SHADE_NI, ROOT  # noqa: E402
 
-ROOT = S.ROOT
 OUT = os.path.join(ROOT, 'tools', 'blender', 'out', 'casa')
-WEB = os.path.join(ROOT, 'scene')
-SCENES = os.path.join(ROOT, 'data', 'scenes.json')
-MM = 0.001
-
-
-def srgb(hexs):
-    h = hexs.lstrip('#')
-    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
-
-
-# ----------------------------------------------------------------------------- collections
-
-def coll(name):
-    c = bpy.data.collections.get(name) or bpy.data.collections.new(name)
-    if c.name not in bpy.context.scene.collection.children:
-        bpy.context.scene.collection.children.link(c)
-    return c
-
-
-def put(ob, c):
-    for u in list(ob.users_collection):
-        u.objects.unlink(ob)
-    c.objects.link(ob)
-    return ob
+D, FRONT = 4.6, -0.35                 # back wall; inner face of the front wall, behind every camera
+LAYOUT = {'salon': (0.0, 5.2), 'masa': (5.36, 5.0), 'pat': (10.52, 4.7), 'citit': (15.38, 4.4)}
+HOUSE_W = 15.38 + 4.4
+DOOR = (0.35, 1.55, 0.0, 2.25)        # y0, y1, z0, z1 in every partition
+FRONT_WIN = {'salon': (1.0, 4.2, 0.0, 2.42), 'masa': (0.9, 4.1, 0.0, 2.42), 'pat': (0.9, 3.8, 0.0, 2.42), 'citit': (0.8, 3.0, 0.0, 2.42)}
+DUSK = 4.0
+LIGHT = {'DIRECT', 'INDIRECT'}         # light only; the surface colour is baked once and multiplied in afterwards
 
 
 class Room:
-    """Collects what is created while it is active."""
-    def __init__(self, rid):
+    def __init__(self, rid, lamps=1):
         self.id = rid
-        self.c = coll(f'room-{rid}')
-        self.lamps = coll(f'lamps-{rid}')
-        self.lights = []
+        self.c = bpy.data.collections.new(f'camera-{rid}')
+        bpy.context.scene.collection.children.link(self.c)
+        self.X, self.W = LAYOUT.get(rid, (0, 0))
+        self.lamps = Lamps(rid, lamps)
+        self.windows, self.info = [], {}
 
     def __enter__(self):
         self.before = set(bpy.data.objects)
         return self
 
     def __exit__(self, *a):
-        for ob in set(bpy.data.objects) - self.before:
-            if ob.get('lamp'):
-                put(ob, self.lamps)
-            elif ob.type == 'LIGHT':
-                self.lights.append(ob)
-                put(ob, self.lamps)
-            else:
-                put(ob, self.c)
+        for ob in [o for o in bpy.data.objects if o not in self.before]:      # in a fixed order: the atlas depends on it
+            for u in list(ob.users_collection):
+                u.objects.unlink(ob)
+            self.c.objects.link(ob)
+
+    def shell(self, plaster, MT, left='door', right='door', back=(), side=None):
+        """Floor, ceiling and four plaster skins with real openings. Windows: (x0, x1, z0, z1) from the room's edge."""
+        X, x0, x1 = self.X, self.X, self.X + self.W
+        add_mesh('podea', [(x0 - .08, FRONT - .2, 0), (x1 + .08, FRONT - .2, 0), (x1 + .08, D + .2, 0), (x0 - .08, D + .2, 0)], [(0, 1, 2, 3)], MT['floor'], smooth=False)
+        add_mesh('tavan', [(x0 - .07, FRONT - .15, H), (x1 + .07, FRONT - .15, H), (x1 + .07, D + .15, H), (x0 - .07, D + .15, H)], [(3, 2, 1, 0)], MT['ceiling'], smooth=False)
+        wall('x', x0, 1, FRONT, D, plaster, (DOOR,) if left == 'door' else ((side,) if side else ()), depth=0.08 if left == 'door' else 0.2)
+        wall('x', x1, -1, FRONT, D, plaster, (DOOR,) if right == 'door' else (), depth=0.08)
+        bw = [(X + a, X + b, c, d) for a, b, c, d in back]
+        a, b, c, d = FRONT_WIN[self.id]
+        fw = (X + a, X + b, c, d)
+        wall('y', D, -1, x0, x1, plaster, bw, depth=0.2)
+        wall('y', FRONT, 1, x0, x1, plaster, (fw,), depth=0.2)
+        for w in bw:
+            window('y', D + 0.11, *w, MT, nv=2 if w[1] - w[0] > 0.8 else 1, bar=0.74 if w[3] - w[2] > 1.6 else None)
+            self.windows.append(['back', *w])
+        window('y', FRONT - 0.11, *fw, MT, nv=3, bar=None)
+        self.windows.append(['front', *fw])
+        if side:
+            window('x', x0 - 0.11, *side, MT, nv=2, bar=0.74)
+            self.windows.append(['left', *side])
+
+        def skirt(axis, c, a0, a1):
+            if a1 - a0 > 0.05:
+                box((0.014, a1 - a0, 0.07) if axis == 'x' else (a1 - a0, 0.014, 0.07),
+                    (c, (a0 + a1) / 2, 0.035) if axis == 'x' else ((a0 + a1) / 2, c, 0.035), plaster, segs=1)
+        a = x0
+        for g in sorted(w for w in bw if w[2] < 0.1):
+            skirt('y', D - 0.007, a, g[0]); a = g[1]
+        skirt('y', D - 0.007, a, x1)
+        skirt('x', x0 + 0.007, DOOR[1] if left == 'door' else FRONT, D)
+        skirt('x', x1 - 0.007, DOOR[1] if right == 'door' else FRONT, D)
+        if right == 'door':                          # a slim walnut lining in each doorway
+            y0, y1, _, zt = DOOR
+            for y in (y0 + 0.012, y1 - 0.012):
+                box((0.20, 0.024, zt), (x1 + 0.08, y, zt / 2), MT['walnut_z'], bevel=0.003, segs=1)
+            box((0.20, y1 - y0, 0.024), (x1 + 0.08, (y0 + y1) / 2, zt - 0.012), MT['walnut'], bevel=0.003, segs=1)
 
 
-# ----------------------------------------------------------------------------- world
+def room_salon(MT):
+    R = Room('salon')
+    with R:
+        R.shell(mat('verde', limewash('#2F5F4B')), MT, left='wall', back=[(3.75, 4.95, 0.0, 2.42)], side=(1.4, 3.3, 0.55, 2.3))
+        # a long, low walnut sideboard: five doors with shadow gaps, brass knobs, on a recessed base
+        y, cx, L = D - 0.235, 1.95, 2.35
+        box((L, 0.45, 0.50), (cx, y, 0.39), MT['walnut'])
+        for i in range(5):
+            w = (L - 0.05) / 5
+            x = cx - L / 2 + 0.025 + w * (i + 0.5)
+            box((w - 0.006, 0.018, 0.455), (x, y - 0.232, 0.39), MT['walnut_z'], bevel=0.0025, segs=2)
+            k = lathe([(0, 0), (0.006, 0), (0.006, 0.012), (0.011, 0.016), (0.011, 0.022), (0, 0.024)], MT['brass'], (x + (w / 2 - 0.045) * (1 if i % 2 == 0 else -1), y - 0.241, 0.52), 24)
+            k.rotation_euler = (math.radians(90), 0, 0)
+        box((L - 0.2, 0.34, 0.14), (cx, y + 0.02, 0.07), MT['frame'], bevel=0)
+        zt = 0.64
+        lathe(soft([(0, 0), (0.075, 0), (0.115, 0.10), (0.105, 0.24), (0.045, 0.34), (0.032, 0.385), (0.043, 0.405)]), MT['opal'], (1.13, y, zt))
+        branches((1.13, y, zt + 0.36), MT, 9, count=6, height=0.78, lean=0.55, leaf=0.085)
+        lathe(soft([(0, 0), (0.06, 0), (0.105, 0.05), (0.10, 0.12), (0.045, 0.165), (0.04, 0.185)]), MT['clay'], (1.45, y - 0.03, zt))
+        zb = books(2.45, y, zt, 3, 1, MT, rot=0.08)
+        lathe([(0, 0.004), (0.05, 0.004), (0.105, 0.032), (0.12, 0.055), (0.117, 0.056), (0.10, 0.030), (0.045, 0), (0, 0)], MT['opal'], (2.46, y, zb))
+        # reading spot under the lamp: round rug, pedestal table, tub chair
+        LX, LY = 3.28, 2.42
+        lathe([(0, 0.012), (1.18, 0.012), (1.2, 0.006), (1.2, 0)], MT['rug'], (3.55, 2.35, 0), 128)
+        lathe([(0, 0.485), (0.236, 0.485), (0.24, 0.489), (0.24, 0.503), (0.236, 0.507), (0, 0.507)], MT['walnut'], (LX, LY, 0), 128)
+        lathe(soft([(0.05, 0.035), (0.024, 0.06), (0.018, 0.30), (0.018, 0.485)], 2), MT['walnut_z'], (LX, LY, 0), 32)
+        lathe([(0, 0.012), (0.15, 0.012), (0.15, 0.028), (0.145, 0.034), (0, 0.036)], MT['walnut'], (LX, LY, 0), 96)
+        books(LX - 0.045, LY + 0.02, 0.507, 2, 3, MT, rot=0.5)
+        cup(LX + 0.13, LY - 0.08, 0.507, MT['opal'])
+        tub_chair(4.22, 2.62, math.radians(-62), MT)
+        # tall branches in a clay pot, in the dark corner by the side window
+        lathe(soft([(0, 0), (0.15, 0), (0.205, 0.17), (0.19, 0.36), (0.165, 0.40)]), MT['clay'], (0.42, D - 0.5, 0))
+        branches((0.42, D - 0.5, 0.32), MT, 21, count=9, height=1.75, lean=0.42, leaf=0.105)
+        curtain('y', D - 0.09, 3.40, 3.80, 0.02, H - 0.03, MT['sheer'], folds=6, seed=2)
+        curtain('y', D - 0.09, 4.93, 5.16, 0.02, H - 0.03, MT['sheer'], folds=4, seed=3)
+        rod(0.008, 1.84, (4.27, D - 0.09, H - 0.03), MT['steel'], 12, rot=(0, math.radians(90), 0))
+        # the lamp, and its pull cord from a ceiling switch (the cord itself is drawn live)
+        R.lamps.pendant('twist', LX, LY, 1.36, 90, MT, rose=(MT['ceiling'], 0.055))
+        R.info['pull'] = dict(top=[LX - 0.33, LY - 0.12, H - 0.02], end=1.30)
+        lathe([(0, 0), (0.026, 0), (0.03, 0.006), (0.03, 0.02), (0, 0.02)], MT['brass'], (LX - 0.33, LY - 0.12, H - 0.02), 40)
+    return R
 
-def dusk_world(strength=1.0):
-    """Blue hour: ink-blue zenith, a faint warm band at the horizon."""
+
+def room_masa(MT):
+    R = Room('masa', lamps=3)
+    X = R.X
+    with R:
+        R.shell(mat('ocru', limewash('#B27B2B')), MT, back=[(3.35, 4.45, 0.95, 2.25)])
+        cx, cy, L, Wd, h = X + 2.55, 2.55, 2.15, 0.94, 0.75
+        box((L, Wd, 0.034), (cx, cy, h - 0.017), MT['oak'], bevel=0.012, segs=4)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                rod(0.021, h - 0.03, (cx + sx * (L / 2 - 0.16), cy + sy * (Wd / 2 - 0.13), (h - 0.03) / 2), MT['oak_z'], 24, 0.031)
+        for sy in (-1, 1):
+            box((L - 0.42, 0.03, 0.07), (cx, cy + sy * (Wd / 2 - 0.13), h - 0.075), MT['oak'])
+        for i, dx in enumerate((-0.64, 0.02, 0.66)):
+            dining_chair(cx + dx, cy + 0.66 + 0.02 * i, math.radians(2 - 3 * i), MT)
+        for i, dx in enumerate((-0.52, 0.42)):
+            dining_chair(cx + dx, cy - 0.70 - 0.05 * i, math.radians(180 + (7 if i else -5)), MT)
+        # on the table: a clay bowl with pears, a jug with branches, two plates, folded napkins
+        lathe(soft([(0, 0), (0.05, 0), (0.14, 0.048), (0.168, 0.084), (0.172, 0.082), (0.15, 0.05), (0.06, 0.006), (0, 0.006)], 2), MT['clay'], (cx - 0.16, cy + 0.02, h))
+        pm = mat('para', plain('#8E8437', 0.55, (90, 0.05, 3)))
+        for a, t in ((10, .5), (130, -.4), (250, .35)):
+            pear(cx - 0.16 + 0.052 * math.cos(math.radians(a)), cy + 0.02 + 0.052 * math.sin(math.radians(a)), h + 0.022, pm, t)
+        pear(cx - 0.155, cy + 0.02, h + 0.082, pm, 1.2)
+        lathe(soft([(0, 0), (0.055, 0), (0.078, 0.07), (0.06, 0.17), (0.035, 0.215), (0.041, 0.235)]), MT['ink'], (cx + 0.56, cy + 0.14, h))
+        branches((cx + 0.56, cy + 0.14, h + 0.21), MT, 5, count=5, height=0.42, lean=0.6, leaf=0.065)
+        for dx, dy in ((-0.62, -0.24), (0.40, -0.26)):
+            plate(cx + dx, cy + dy, h, 0.135, MT['opal']); plate(cx + dx, cy + dy, h + 0.006, 0.098, MT['ink'])
+            box((0.09, 0.19, 0.008), (cx + dx + 0.21, cy + dy, h + 0.004), MT['linen_white'], bevel=0.003, rot=0.05)
+        # two floating shelves with everyday ceramics
+        for z in (1.42, 1.82):
+            box((1.75, 0.24, 0.035), (X + 1.35, D - 0.12, z), MT['walnut'])
+        z1, z2, x = 1.4375, 1.8375, X + 0.62
+        rng = np.random.default_rng(4)
+        for i in range(7):
+            r, hh = rng.uniform(0.04, 0.07), rng.uniform(0.07, 0.16)
+            lathe(soft([(0, 0), (r * .75, 0), (r, hh * .4), (r * .8, hh * .85), (r * .62, hh)], 2), MT[('opal', 'clay', 'ink', 'opal')[i % 4]], (x + r, D - 0.13, z1), 40)
+            x += 2 * r + rng.uniform(0.03, 0.09)
+        for i in range(6):
+            plate(X + 0.75, D - 0.13, z2 + 0.012 * i, 0.105, MT['opal'])
+        lathe(soft([(0, 0), (0.06, 0), (0.09, 0.09), (0.05, 0.2), (0.028, 0.25), (0.034, 0.265)]), MT['clay'], (X + 1.18, D - 0.13, z2), 56)
+        lathe(soft([(0, 0), (0.05, 0), (0.115, 0.05), (0.12, 0.09)], 2), MT['ink'], (X + 1.55, D - 0.13, z2), 56)
+        books(X + 1.98, D - 0.13, z2, 3, 8, MT)
+        # Lustra Trio, as in the configurator: three spheres from one 23 cm canopy, in steps
+        zb = h + 0.62
+        for a, kind, dz, sp in ((210, 'ribbed', 0.0, 0.2), (330, 'twist', 0.23, 0.9), (90, 'wave', 0.46, 0.4)):
+            R.lamps.pendant(kind, cx + 0.072 * math.cos(math.radians(a)), cy + 0.072 * math.sin(math.radians(a)), zb + dz, 34, MT, spin=sp)
+        lathe([(0, 0), (0.112, 0), (0.115, 0.003), (0.115, 0.03), (0, 0.03)], MT['ceiling'], (cx, cy, H - 0.03), 128)
+    return R
+
+
+def room_pat(MT):
+    R = Room('pat')
+    X = R.X
+    with R:
+        R.shell(mat('oxblood', limewash('#712F2A')), MT, back=[(3.72, 4.34, 0.75, 2.3)])
+        # bed: walnut platform, upholstered headboard, mattress, duvet, pillows
+        bx0, bx1, by0, by1 = X + 0.70, X + 2.38, 2.42, D - 0.16
+        mx, my = (bx0 + bx1) / 2, (by0 + by1) / 2
+        ocru = mat('perna-#A4742B', cloth('#A4742B'))
+        box((bx1 - bx0 + 0.08, by1 - by0 + 0.05, 0.16), (mx, my, 0.20), MT['walnut'], bevel=0.008)
+        for sx in (bx0 + 0.12, bx1 - 0.12):
+            for sy in (by0 + 0.15, by1 - 0.15):
+                box((0.06, 0.06, 0.12), (sx, sy, 0.06), MT['walnut_z'])
+        box((bx1 - bx0, by1 - by0, 0.24), (mx, my, 0.40), MT['linen_white'], bevel=0.06, segs=5)
+        box((bx1 - bx0 + 0.22, 0.10, 0.86), (mx, D - 0.07, 0.62), mat('tablie', cloth('#B79F7E')), bevel=0.045, segs=6)
+        duvet(bx0 - 0.015, bx1 + 0.015, by0 - 0.02, by1 - 0.62, 0.555, MT['linen_white'])
+        cushion((0.74, 0.50, 0.20), (mx + 0.41, by1 - 0.23, 0.66), MT['linen_white'], rot=(math.radians(38), 0, 0.03), seed=1)
+        cushion((0.74, 0.50, 0.20), (mx - 0.41, by1 - 0.23, 0.66), MT['linen_white'], rot=(math.radians(36), 0, -0.04), seed=2)
+        cushion((0.50, 0.50, 0.17), (mx + 0.30, by1 - 0.44, 0.70), ocru, rot=(math.radians(52), 0, -0.10), seed=3)
+        # nightstand: a walnut drum with one drawer line
+        nx, ny = X + 2.92, D - 0.33
+        lathe([(0, 0.075), (0.228, 0.075), (0.232, 0.079), (0.232, 0.275), (0.228, 0.278), (0.228, 0.284), (0.232, 0.287), (0.232, 0.478), (0.228, 0.482), (0, 0.482)], MT['walnut'], (nx, ny, 0), 128)
+        lathe([(0, 0), (0.19, 0), (0.19, 0.075), (0, 0.075)], MT['frame'], (nx, ny, 0), 64)
+        R.lamps.table('twist', 'galet', nx - 0.01, ny + 0.03, 0.482, 26, MT, base_mat=mat('soclu-grafit', plain('#48484A', 0.6)))
+        books(nx + 0.02, ny - 0.145, 0.482, 1, 12, MT, rot=0.15)
+        cup(nx + 0.155, ny - 0.02, 0.482, MT['opal'])
+        roz = mat('voal-roz', cloth('#C9A493', translucent=0.5, weave=700))
+        curtain('y', D - 0.08, X + 3.42, X + 3.76, 0.02, H - 0.03, roz, folds=5, seed=5)
+        curtain('y', D - 0.08, X + 4.30, X + 4.62, 0.02, H - 0.03, roz, folds=5, seed=6)
+        rod(0.008, 1.24, (X + 4.02, D - 0.08, H - 0.03), MT['steel'], 12, rot=(0, math.radians(90), 0))
+        # a bench at the foot of the bed with a folded blanket
+        box((1.1, 0.34, 0.05), (mx, 1.94, 0.43), MT['walnut'], bevel=0.008)
+        for sx in (-0.45, 0.45):
+            box((0.05, 0.28, 0.405), (mx + sx, 1.94, 0.2025), MT['walnut_z'])
+        for i in range(3):
+            box((0.46, 0.30, 0.03), (mx - 0.2, 1.94, 0.472 + 0.029 * i), mat('patura', cloth('#3E4F63', weave=200)), bevel=0.013, segs=4, rot=0.03)
+    return R
+
+
+def room_citit(MT):
+    R = Room('citit')
+    X = R.X
+    with R:
+        R.shell(mat('albastru', limewash('#2C405F')), MT, right='wall', back=[(0.55, 1.75, 0.0, 2.42)])
+        # built-in walnut shelves, floor to ceiling, on the right of the back wall
+        sx0, sx1, dp = X + 2.35, X + 4.3, 0.30
+        yb, mid = D - dp, X + 3.325
+        for z in (0.08, 0.46, 0.84, 1.22, 1.60, 1.98, 2.36, 2.70):
+            box((sx1 - sx0, dp, 0.028), (mid, D - dp / 2, z), MT['walnut'], bevel=0.002, segs=1)
+        for x in (sx0, mid, sx1):
+            box((0.028, dp, 2.72), (x, D - dp / 2, 1.36), MT['walnut_z'], bevel=0.002, segs=1)
+        seed = 30
+        for i, z in enumerate((0.094, 0.474, 0.854, 1.234, 1.614, 1.994, 2.374)):
+            for j in range(2):
+                a, b = (sx0 + 0.02, mid - 0.02) if j == 0 else (mid + 0.02, sx1 - 0.02)
+                seed += 1
+                if (i + j) % 5 == 2:                    # an open bay: a pot and a short row
+                    lathe(soft([(0, 0), (0.06, 0), (0.095, 0.08), (0.06, 0.17), (0.04, 0.2)]), (MT['clay'], MT['opal'], MT['ink'])[seed % 3], (a + 0.16, D - 0.16, z), 48)
+                    row_of_books(a + 0.36, b, yb + 0.03, z, seed)
+                elif (i + j) % 7 == 4:
+                    row_of_books(a, b - 0.34, yb + 0.03, z, seed)
+                    books(b - 0.17, D - 0.16, z, 4, seed, MT)
+                else:
+                    row_of_books(a, b, yb + 0.03, z, seed)
+        # chair, tripod table, the lamp with the photo
+        tub_chair(X + 3.22, 2.52, math.radians(-28), MT, mat('catifea', cloth('#6E2A28', weave=900)))
+        lathe([(0, 0.012), (1.05, 0.012), (1.07, 0.006), (1.07, 0)], MT['rug'], (X + 2.9, 2.35, 0), 128)
+        tx, ty, th = X + 2.33, 2.62, 0.56
+        lathe([(0, th - 0.022), (0.206, th - 0.022), (0.21, th - 0.018), (0.21, th - 0.004), (0.206, th), (0, th)], MT['walnut'], (tx, ty, 0), 128)
+        for a in (90, 210, 330):
+            rod(0.011, th - 0.02, (tx + 0.13 * math.cos(math.radians(a)), ty + 0.13 * math.sin(math.radians(a)), (th - 0.02) / 2), MT['walnut_z'], 16, 0.015)
+        R.lamps.table('litho', 'galet', tx, ty, th, 30, MT, spin=math.radians(-20), base_mat=mat('soclu-champagne', plain('#CDB68C', 0.6)), litho=photo_transmission())
+        books(X + 3.95, 1.75, 0, 5, 77, MT, rot=0.4)
+        curtain('y', D - 0.08, X + 0.22, X + 0.58, 0.02, H - 0.03, MT['sheer'], folds=5, seed=8)
+        curtain('y', D - 0.08, X + 1.72, X + 2.1, 0.02, H - 0.03, MT['sheer'], folds=5, seed=9)
+        rod(0.008, 2.0, (X + 1.16, D - 0.08, H - 0.03), MT['steel'], 12, rot=(0, math.radians(90), 0))
+    return R
+
+
+def outside(MT):
+    """Front of the house, roof, terrace, garden; dark trees and hedges all around."""
+    R = Room('afara')
+    with R:
+        yf, zr = FRONT - 0.22, H + 0.14
+        x0, x1 = -0.32, HOUSE_W + 0.32
+        holes = [(LAYOUT[r][0] + a, LAYOUT[r][0] + b, c, d) for r, (a, b, c, d) in FRONT_WIN.items()]
+        wall('y', yf, -1, x0, x1, MT['facade'], holes, depth=0.08, z1=zr)
+        wall('x', x0, -1, yf, D + 0.3, MT['facade'], [(1.4, 3.3, 0.55, 2.3)], depth=0.1, z1=zr)
+        wall('x', x1, 1, yf, D + 0.3, MT['facade'], (), z1=zr)
+        # flat roof, deep timber soffit over a stone terrace, slim posts
+        xa, xb, ya, yb_ = x0 - .5, x1 + .5, yf - 1.55, D + .8
+        add_mesh('acoperis', [(xa, ya, zr + .3), (xb, ya, zr + .3), (xb, yb_, zr + .3), (xa, yb_, zr + .3)], [(0, 1, 2, 3)], MT['stone'], smooth=False)
+        add_mesh('streasina', [(xa, ya, zr), (xb, ya, zr), (xb, yf, zr), (xa, yf, zr)], [(3, 2, 1, 0)], MT['soffit'], smooth=False)
+        box((xb - xa + 0.04, 0.04, 0.34), ((xa + xb) / 2, ya - 0.02, zr + 0.15), MT['frame'], segs=1)
+        for sx in (xa - .02, xb + .02):
+            box((0.04, yb_ - ya, 0.34), (sx, (ya + yb_) / 2, zr + 0.15), MT['frame'], segs=1)
+        for px in (-0.1, *[LAYOUT[r][0] - 0.08 for r in ('masa', 'pat', 'citit')], HOUSE_W + 0.1):
+            box((0.09, 0.09, zr), (px, yf - 1.42, zr / 2), MT['frame'], segs=1)
+        n = 14
+        w = (x1 - x0 + 0.6) / n
+        for i in range(n):
+            box((w - 0.015, 2.1, 0.10), (x0 - 0.3 + w * (i + 0.5), yf - 1.04, -0.052), MT['stone'], bevel=0.008, segs=2)
+        rng = np.random.default_rng(11)
+        for i in range(9):
+            box((1.05, 0.52, 0.06), (9.6 + 0.16 * math.sin(i * 1.3), yf - 2.75 - 0.95 * i, -0.075), MT['stone'], bevel=0.012, segs=2, rot=rng.uniform(-.06, .06))
+        add_mesh('gazon', [(-22, -32, -0.10), (42, -32, -0.10), (42, 22, -0.10), (-22, 22, -0.10)], [(0, 1, 2, 3)], MT['lawn'], smooth=False)
+        hm = mat('gard-viu', flat((0.012, 0.020, 0.013), 1), 'live')
+        tm = mat('coroana', flat((0.010, 0.016, 0.011), 1), 'live')
+        grasses(hm, -3, HOUSE_W + 3, yf - 2.2, (8.7, 10.5))
+        for i, (tx, ty, h, s) in enumerate([(-6.5, 9, 9.5, 1), (-1.5, 13.5, 11, 1.15), (3.6, 11.5, 8.5, .9), (8.2, 14.5, 12, 1.2), (12.8, 11.2, 9, 1), (17.4, 13.2, 11, 1.1),
+                                            (22.5, 10.5, 9.5, 1), (27, 5, 10, 1.1), (-8.5, 2.2, 8.5, .95), (-11, -6, 10, 1.1), (31, -7, 10.5, 1.1)]):
+            tree(tx, ty, h, s, 40 + i, MT, tm)
+        hedge('y', 7.2, -14, 34, 1.65, hm, 5)
+        hedge('x', -5.6, -3, 7.2, 1.5, hm, 6)
+    return R
+
+
+BUILDERS = {'salon': room_salon, 'masa': room_masa, 'pat': room_pat, 'citit': room_citit, 'afara': outside}
+
+
+# ----------------------------------------------------------------------------- sky
+
+def dusk_world():
+    """Blue hour. The same stops are in js/casa/house.js, which draws the visible sky."""
     w = bpy.data.worlds.get('amurg') or bpy.data.worlds.new('amurg')
     w.use_nodes = True
     nt = w.node_tree
-    for n in list(nt.nodes):
-        nt.nodes.remove(n)
-    out = nt.nodes.new('ShaderNodeOutputWorld')
-    bg = nt.nodes.new('ShaderNodeBackground')
-    tc = nt.nodes.new('ShaderNodeTexCoord')
-    sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    nt.nodes.clear()
+    out, bg = nt.nodes.new('ShaderNodeOutputWorld'), nt.nodes.new('ShaderNodeBackground')
+    tc, sep, ramp = nt.nodes.new('ShaderNodeTexCoord'), nt.nodes.new('ShaderNodeSeparateXYZ'), nt.nodes.new('ShaderNodeValToRGB')
     nt.links.new(tc.outputs['Generated'], sep.inputs[0])
-    mr = nt.nodes.new('ShaderNodeMapRange')          # world 'Generated' is a direction, z in -1..1
-    mr.inputs['From Min'].default_value, mr.inputs['From Max'].default_value = -1.0, 1.0
-    ramp = nt.nodes.new('ShaderNodeValToRGB')
     el = ramp.color_ramp.elements
-    el[0].position, el[0].color = 0.47, (0.012, 0.012, 0.016, 1)        # ground, dark
-    el[1].position, el[1].color = 0.5, (0.16, 0.10, 0.12, 1)            # last warmth at the horizon
-    e = el.new(0.54); e.color = (0.07, 0.075, 0.19, 1)
-    e = el.new(0.7); e.color = (0.022, 0.038, 0.13, 1)                  # ink blue
-    e = el.new(1.0); e.color = (0.008, 0.014, 0.05, 1)
-    # Generated z of the world sphere runs 0..1 from nadir to zenith
-    nt.links.new(sep.outputs['Z'], mr.inputs['Value'])
-    nt.links.new(mr.outputs['Result'], ramp.inputs['Fac'])
-    # what the camera sees through the windows is deeper than the light the sky gives the room
-    lp = nt.nodes.new('ShaderNodeLightPath')
-    seen = nt.nodes.new('ShaderNodeMix'); seen.data_type = 'RGBA'; seen.blend_type = 'MULTIPLY'
-    seen.inputs['B'].default_value = (0.42, 0.5, 0.78, 1)
-    nt.links.new(lp.outputs['Is Camera Ray'], seen.inputs['Factor'])
-    nt.links.new(ramp.outputs['Color'], seen.inputs['A'])
-    nt.links.new(seen.outputs['Result'], bg.inputs['Color'])
-    bg.inputs['Strength'].default_value = strength
+    el[0].position, el[0].color = 0.0, (0.15, 0.115, 0.155, 1)       # the last warmth at the horizon
+    el[1].position, el[1].color = 0.10, (0.075, 0.092, 0.21, 1)
+    e = el.new(0.42); e.color = (0.027, 0.048, 0.145, 1)
+    e = el.new(1.0); e.color = (0.012, 0.022, 0.075, 1)
+    nt.links.new(sep.outputs['Z'], ramp.inputs['Fac'])                # direction z
+    nt.links.new(ramp.outputs['Color'], bg.inputs['Color'])
+    bg.inputs['Strength'].default_value = DUSK
     nt.links.new(bg.outputs[0], out.inputs['Surface'])
     bpy.context.scene.world = w
-    return bg
 
 
 def black_world():
     w = bpy.data.worlds.get('negru') or bpy.data.worlds.new('negru')
     w.use_nodes = True
-    w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.0
+    w.node_tree.nodes.clear()
+    out, bg = w.node_tree.nodes.new('ShaderNodeOutputWorld'), w.node_tree.nodes.new('ShaderNodeBackground')
+    bg.inputs['Strength'].default_value = 0.0
+    w.node_tree.links.new(bg.outputs[0], out.inputs['Surface'])
     bpy.context.scene.world = w
 
 
-# ----------------------------------------------------------------------------- pieces
+# ----------------------------------------------------------------------------- grouping, atlas, bake
 
-def tag_lamp(ob, rid, part):
-    ob['lamp'] = rid
-    ob['part'] = part
-    return ob
-
-
-def ceiling_rose(x, y, H, r, mat):
-    return S.cyl('rozeta', r, 0.025, (x, y, H - 0.0125), mat, verts=96, bevel=0.004)
-
-
-def lumis_pendant(rid, kind, x, y, z_bottom, H, shade_col, brass, cord, size='m', with_light=True, watts=40, bulb=True):
-    """A LUMIS Sfera from the CAD file, hung from the ceiling. Returns (shade, light)."""
-    m = S.lustra.sphere_shade(kind, nth=300, nz=110, size=size)
-    shade = S.tri(f'{rid}-abajur', m, S.pla(f'{rid}-pla', shade_col, lit=True), loc=(x, y, z_bottom))
-    shade.rotation_euler[2] = 0.6
-    tag_lamp(shade, rid, 'shade')
-    h = m.bounds[1][2] * MM
-    C = S.lustra.P['collar']
-    col = S.tri(f'{rid}-inel', S.lustra.collar(size), brass, loc=(x, y, z_bottom + h - C['lip_height'] * MM))
-    tag_lamp(col, rid, 'collar')
-    top = z_bottom + h + C['thickness'] * MM
-    holder = S.cyl(f'{rid}-dulie', 0.021, 0.05, (x, y, top + 0.025), cord, verts=48, bevel=0.003)
-    tag_lamp(holder, rid, 'holder')
-    L = H - (top + 0.05)
-    cable = S.cyl(f'{rid}-cablu', 0.0032, L, (x, y, top + 0.05 + L / 2), cord, verts=12)
-    tag_lamp(cable, rid, 'cord')
-    light = None
-    if with_light:
-        cz = z_bottom + h * 0.55
-        bpy.ops.object.light_add(type='POINT', location=(x, y, cz))
-        light = bpy.context.active_object
-        light.name = f'{rid}-bec'
-        light.data.energy = watts
-        light.data.shadow_soft_size = 0.03
-        light.data.color = S.kelvin(2700)
-        if bulb:
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.028, location=(x, y, z_bottom + h * 0.48), segments=32, ring_count=16)
-            b = bpy.context.active_object
-            b.name = f'{rid}-glob'
-            b.data.materials.append(S.principled('opal', (0.9, 0.88, 0.84), rough=0.3))
-            tag_lamp(b, rid, 'bulb')
-    return shade, light, (x, y, z_bottom + h * 0.55), top
-
-
-def pull_cord(rid, x, y, H, z_end, cord, knob):
-    """A ceiling pull switch: brass rose, thin cord, turned wooden knob."""
-    S.cyl(f'{rid}-intrerupator', 0.03, 0.02, (x, y, H - 0.01), knob, verts=48, bevel=0.003)
-    L = H - 0.02 - z_end
-    c = S.cyl(f'{rid}-snur', 0.0014, L, (x, y, z_end + L / 2), cord, verts=8)
-    tag_lamp(c, rid, 'pullcord')
-    k = S.lathe(f'{rid}-buton', [(0, 0), (0.008, 0.002), (0.012, 0.012), (0.011, 0.03), (0.006, 0.045), (0.003, 0.05), (0, 0.05)],
-                knob, n=48, loc=(x, y, z_end - 0.05))
-    tag_lamp(k, rid, 'pullknob')
-
-
-def walnut():
-    return S.wood('nuc', (0.20, 0.11, 0.06), (0.09, 0.045, 0.025), scale=5, rough=0.42)
-
-
-def oak_floor(dark=True):
-    if dark:
-        return S.wood('parchet-inchis', (0.36, 0.22, 0.13), (0.2, 0.12, 0.07), scale=5, planks=True, rough=0.38)
-    return S.wood('parchet', (0.50, 0.36, 0.24), (0.33, 0.22, 0.14), scale=5, planks=True, rough=0.45)
-
-
-def armchair(x, y, rot, fab, legs):
-    """A low lounge chair: deep seat, rounded back, slim dark legs."""
-    import mathutils
-    parts = []
-    parts.append(S.box('fotoliu-sezut', (0.78, 0.74, 0.16), (0, 0, 0.36), fab, bevel=0.06, segs=6))
-    parts.append(S.box('fotoliu-perna', (0.66, 0.6, 0.12), (0, -0.04, 0.47), fab, bevel=0.055, segs=6))
-    parts.append(S.box('fotoliu-spatar', (0.78, 0.16, 0.5), (0, 0.3, 0.62), fab, bevel=0.07, segs=6, rot=(math.radians(-10), 0, 0)))
-    for sx in (-1, 1):
-        parts.append(S.box('fotoliu-brat', (0.13, 0.66, 0.22), (sx * 0.33, 0.02, 0.53), fab, bevel=0.06, segs=6))
-        for sy in (-1, 1):
-            parts.append(S.cyl('fotoliu-picior', 0.016, 0.3, (sx * 0.3, sy * 0.28, 0.14), legs, verts=16, rot=(sy * 0.12, -sx * 0.12, 0)))
-    M = mathutils.Matrix.Translation((x, y, 0)) @ mathutils.Matrix.Rotation(rot, 4, 'Z')
-    for p in parts:
-        p.matrix_world = M @ p.matrix_world
-
-
-def books(x, y, z, n, rng, rot=0.0, cols=None):
-    cols = cols or [(0.45, 0.12, 0.08), (0.75, 0.68, 0.55), (0.12, 0.18, 0.14), (0.62, 0.42, 0.18), (0.2, 0.2, 0.22)]
-    zz = z
-    for i in range(n):
-        w, d, t = rng.uniform(0.17, 0.25), rng.uniform(0.12, 0.17), rng.uniform(0.018, 0.035)
-        S.box('carte', (w, d, t), (x + rng.uniform(-0.01, 0.01), y + rng.uniform(-0.01, 0.01), zz + t / 2),
-              S.principled('carte', cols[i % len(cols)], rough=0.75), bevel=0.002, rot=(0, 0, rot + rng.uniform(-0.15, 0.15)))
-        zz += t
-
-
-def window_wall_x(x, y0, y1, z0, z1, H, yA, yB, wallm, frame, thick=0.16, outward=-1):
-    """A wall in the plane x = x, from y = yA to yB, with one window y0..y1, z0..z1."""
-    xc = x + outward * thick / 2
-    S.box('perete', (thick, y0 - yA, H), (xc, (yA + y0) / 2, H / 2), wallm)
-    S.box('perete', (thick, yB - y1, H), (xc, (y1 + yB) / 2, H / 2), wallm)
-    S.box('perete', (thick, y1 - y0, z0), (xc, (y0 + y1) / 2, z0 / 2), wallm)
-    S.box('perete', (thick, y1 - y0, H - z1), (xc, (y0 + y1) / 2, (z1 + H) / 2), wallm)
-    # deep reveal + slim steel frame
-    for yy in (y0, (y0 + y1) / 2, y1):
-        S.box('rama', (0.05, 0.045, z1 - z0), (xc, yy, (z0 + z1) / 2), frame, bevel=0.004)
-    for zz in (z0, z0 + (z1 - z0) * 0.7, z1):
-        S.box('rama', (0.05, y1 - y0, 0.045), (xc, (y0 + y1) / 2, zz), frame, bevel=0.004)
-    S.box('pervaz', (thick + 0.06, y1 - y0 + 0.08, 0.035), (xc + 0.03 * -outward, (y0 + y1) / 2, z0 - 0.0175), frame, bevel=0.005)
-    # glass, live in the browser only
-    gm = S.principled('sticla', (0.95, 0.97, 1.0), rough=0.02)
-    gm.node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value = 1.0
-    g = S.box('sticla', (0.006, y1 - y0, z1 - z0), (xc, (y0 + y1) / 2, (z0 + z1) / 2), gm)
-    g['glass'] = 1
-    return g
-
-
-def window_wall_y(y, x0, x1, z0, z1, H, xA, xB, wallm, frame, thick=0.16, outward=1, mullions=3):
-    """A wall in the plane y = y, from x = xA to xB, with one tall window x0..x1, z0..z1."""
-    yc = y + outward * thick / 2
-    S.box('perete', (x0 - xA, thick, H), ((xA + x0) / 2, yc, H / 2), wallm)
-    S.box('perete', (xB - x1, thick, H), ((x1 + xB) / 2, yc, H / 2), wallm)
-    if z0 > 0.001:
-        S.box('perete', (x1 - x0, thick, z0), ((x0 + x1) / 2, yc, z0 / 2), wallm)
-    S.box('perete', (x1 - x0, thick, H - z1), ((x0 + x1) / 2, yc, (z1 + H) / 2), wallm)
-    for xx in np.linspace(x0, x1, mullions):
-        S.box('rama', (0.045, 0.05, z1 - z0), (xx, yc, (z0 + z1) / 2), frame, bevel=0.004)
-    for zz in (z0, z0 + (z1 - z0) * 0.78, z1):
-        S.box('rama', (x1 - x0, 0.05, 0.045), ((x0 + x1) / 2, yc, zz), frame, bevel=0.004)
-    gm = bpy.data.materials.get('sticla')
-    g = S.box('sticla', (x1 - x0, 0.006, z1 - z0), ((x0 + x1) / 2, yc, (z0 + z1) / 2), gm)
-    g['glass'] = 1
-    return g
-
-
-def outside_garden(x0, y0, y1):
-    """Dark hedge and a few trees beyond the window, seen against the dusk sky."""
-    rng = np.random.default_rng(7)
-    hedge = S.principled('gard-viu', (0.005, 0.009, 0.006), rough=0.9, bump=(9, 0.6, 6))
-    S.box('gard-viu', (1.2, y1 - y0 + 8, 1.6), (x0 - 4.5, (y0 + y1) / 2, 0.8), hedge, bevel=0.3, segs=4)
-    ground = S.principled('iarba', (0.01, 0.016, 0.01), rough=0.95)
-    S.box('gazon', (8, y1 - y0 + 12, 0.02), (x0 - 4.2, (y0 + y1) / 2, -0.03), ground)
-    trunk = S.principled('trunchi', (0.02, 0.016, 0.014), rough=0.9)
-    leaves = S.principled('coroana', (0.01, 0.018, 0.012), rough=0.9, bump=(6, 0.8, 8))
-    S.box('gard-viu', (12, 1.2, 1.7), (x0 + 3, y1 + 5.2, 0.85), hedge, bevel=0.3, segs=4)
-    S.box('gazon', (16, 10, 0.02), (x0 + 3, y1 + 5, -0.03), ground)
-    spots = [(x0 - rng.uniform(9, 15), rng.uniform(y0 - 4, y1 + 4)) for _ in range(6)]
-    spots += [(x0 + rng.uniform(-2, 9), y1 + rng.uniform(10, 15)) for _ in range(6)]
-    for i, (tx, ty) in enumerate(spots):
-        h = rng.uniform(5, 9)
-        S.cyl('trunchi', 0.1, h * 0.7, (tx, ty, h * 0.35), trunk, verts=10)
-        # a loose crown: many small displaced clusters, so the silhouette is ragged, not a ball
-        for k in range(14):
-            a, rr = rng.uniform(0, 2 * math.pi), rng.uniform(0, 1.3)
-            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=rng.uniform(0.35, 0.8),
-                                                  location=(tx + rr * math.cos(a), ty + rr * math.sin(a), h * 0.7 + rng.uniform(-1.0, 1.4)))
-            c = bpy.context.active_object
-            d = c.modifiers.new('rag', 'DISPLACE')
-            tex = bpy.data.textures.get('rag') or bpy.data.textures.new('rag', 'CLOUDS')
-            tex.noise_scale = 0.18
-            d.texture = tex
-            d.strength = 0.35
-            c.data.materials.append(leaves)
-
-
-# ----------------------------------------------------------------------------- rooms
-
-def room_hero():
-    """Living room at blue hour. Bottle-green plaster, dark walnut, linen, a Sfera Twist and a pull cord.
-    Interior: x 0..5.2, y 0..4.6 (camera looks +y from the open side), z 0..2.8."""
-    W, D, H = 5.2, 4.6, 2.8
-    rng = np.random.default_rng(1)
-    with Room('hero') as R:
-        green = S.plaster('verde-sticla', srgb('#356B56'))
-        ceil = S.plaster('tavan-hero', srgb('#D9D3C8'))
-        floor = oak_floor(dark=True)
-        frame = S.principled('otel', srgb('#1A1B1C'), rough=0.45, metal=0.6)
-        S.box('podea', (W + 0.4, D + 0.4, 0.04), (W / 2, D / 2, -0.02), floor)
-        S.box('tavan', (W + 0.4, D + 0.4, 0.06), (W / 2, D / 2, H + 0.03), ceil)
-        S.box('perete-dreapta', (0.16, D + 0.3, H), (W + 0.08, D / 2, H / 2), green)
-        # the open side behind the camera: a wall too, so the bake has a closed room
-        S.box('perete-fata', (W + 0.32, 0.16, H), (W / 2, -0.08 - 0.25, H / 2), green)
-        S.box('perete-st-fata', (0.16, 0.25, H), (-0.08, -0.125, H / 2), green)
-        window_wall_x(0.0, 0.9, 3.5, 0.45, 2.5, H, -0.0, D + 0.16, green, frame)
-        # a tall French window in the back wall: the lamp hangs against the blue hour
-        window_wall_y(D, 3.85, 5.0, 0.0, 2.45, H, -0.16, W + 0.16, green, frame, mullions=3)
-        # skirting and a picture rail in the same green, slightly darker
-        dark_green = S.plaster('verde-inchis', srgb('#173629'))
-        S.box('plinta', (3.85, 0.02, 0.09), (3.85 / 2, D - 0.01, 0.045), dark_green, bevel=0.003)
-        S.box('plinta', (0.02, D, 0.09), (W - 0.01, D / 2, 0.045), dark_green, bevel=0.003)
-
-        # sideboard in walnut along the back wall
-        wal = walnut()
-        brass = S.principled('alama', (0.80, 0.62, 0.36), rough=0.25, metal=1.0)
-        S.box('comoda', (2.1, 0.46, 0.58), (2.3, D - 0.26, 0.15 + 0.29), wal, bevel=0.008)
-        for i in range(4):
-            S.box('front', (0.5, 0.012, 0.5), (2.3 - 0.79 + i * 0.527, D - 0.495, 0.15 + 0.29), wal, bevel=0.004)
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                S.cyl('picior', 0.014, 0.15, (2.3 + sx * 0.95, D - 0.26 + sy * 0.17, 0.075), brass, verts=16)
-        ceramic = S.principled('ceramica-opal', srgb('#E8E1D4'), rough=0.38, bump=(70, 0.08, 4))
-        clay = S.principled('lut', srgb('#8A4B32'), rough=0.85, bump=(80, 0.15, 4))
-        S.lathe('vaza-inalta', [(0, 0), (0.07, 0), (0.1, 0.12), (0.08, 0.3), (0.045, 0.42), (0.05, 0.44), (0, 0.44)], ceramic, loc=(1.5, D - 0.25, 0.73))
-        S.lathe('vaza-joasa', [(0, 0), (0.06, 0), (0.11, 0.07), (0.09, 0.16), (0.05, 0.19), (0, 0.19)], clay, loc=(1.77, D - 0.3, 0.73))
-        S.lathe('bol-alama', [(0, 0), (0.06, 0), (0.13, 0.04), (0.15, 0.065), (0.14, 0.067), (0, 0.02)], brass, loc=(3.05, D - 0.28, 0.73))
-        books(2.5, D - 0.27, 0.73, 3, rng, rot=0.1)
-        leaf = S.principled('frunza', (0.05, 0.08, 0.04), rough=0.5, sss=0.1)
-        stem = S.principled('ram', (0.06, 0.04, 0.03), rough=0.8)
-        S.vase_with_branches(1.5, D - 0.25, 0.73 + 0.2, ceramic, leaf, stem, seed=9, scale=0.01, height=0.75)
-        # a framed print above the sideboard: soft ochre and dusk shapes (made here)
-        S.frame_art(2.45, D, 1.62, 0.7, 0.9, [(0.55, 0.32, 0.12), (0.12, 0.16, 0.28), (0.72, 0.62, 0.48)], seed=12)
-
-        # reading spot: linen armchair, round side table, rug
-        linen = S.fabric('in', srgb('#CFC4B2'), 260)
-        S.rug(2.9, 2.2, 3.0, 2.2, srgb('#8A7760'))
-        armchair(4.25, 1.55, math.radians(-150), linen, wal)
-        S.cyl('masuta', 0.27, 0.025, (3.35, 2.25, 0.5), wal, verts=96, bevel=0.006)
-        S.cyl('masuta-picior', 0.035, 0.49, (3.35, 2.25, 0.245), wal, verts=32)
-        S.cyl('masuta-baza', 0.18, 0.02, (3.35, 2.25, 0.01), wal, verts=64, bevel=0.005)
-        books(3.28, 2.2, 0.5125, 2, rng, rot=0.6)
-        S.lathe('cana', [(0, 0), (0.035, 0), (0.04, 0.08), (0.036, 0.085), (0, 0.01)], ceramic, loc=(3.47, 2.32, 0.5125))
-        # a tall plant in the far corner, darkening the edge of the frame
-        S.lathe('ghiveci', [(0, 0), (0.17, 0), (0.21, 0.42), (0.2, 0.43), (0, 0.4)], clay, loc=(0.55, D - 0.45, 0))
-        S.vase_with_branches(0.55, D - 0.45, 0.3, clay, leaf, stem, seed=21, scale=0.01, height=1.35)
-
-        outside_garden(0.0, 0.0, D)
-
-        # the LUMIS lamp: Sfera Twist, opal white, over the side table; and its pull cord
-        cord = S.principled('cablu', (0.02, 0.02, 0.02), rough=0.75)
-        rose = S.principled('rozeta', srgb('#D9D3C8'), rough=0.55)
-        ceiling_rose(3.35, 2.25, H, 0.06, rose)
-        shade, light, centre, top = lumis_pendant('hero', 'twist', 3.35, 2.25, 1.32, H, srgb('#EFEAE1'), brass, cord, watts=900)
-        knob = S.wood('buton', (0.45, 0.3, 0.18), (0.3, 0.19, 0.11), scale=10, rough=0.4)
-        pull_cord('hero', 3.02, 2.05, H, 1.22, cord, knob)
-    return R, {'lamp': centre, 'lamp_top': top, 'shade': 'twist', 'pull': (3.02, 2.05, 1.22), 'size': (W, D, H)}
-
-
-ROOMS = {'hero': room_hero}
-
-
-# ----------------------------------------------------------------------------- bake
-
-def apply_and_join_static(R):
-    """Apply modifiers, drop glass from the bake set, keep one object per material."""
-    objs = [o for o in R.c.objects if o.type in ('MESH', 'CURVE')]
+def sel(objs):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs:
         o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.convert(target='MESH')          # applies modifiers, turns curves into meshes
+    if objs:
+        bpy.context.view_layer.objects.active = objs[0]
+
+
+def group_by_material(R):
+    """Apply modifiers and join into one object per material. Returns {kind: [objects]}."""
+    bpy.context.view_layer.update()
     objs = [o for o in R.c.objects if o.type == 'MESH']
-    # instanced leaf meshes share data: make single user before joining
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in objs:
-        o.select_set(True)
-    bpy.ops.object.make_single_user(object=True, obdata=True)
-    by_mat = {}
-    for o in objs:
-        if o.get('glass'):
-            continue
-        m = o.data.materials[0] if o.data.materials else None
-        by_mat.setdefault(m.name if m else '_', []).append(o)
-    joined = []
-    for name, group in by_mat.items():
-        bpy.ops.object.select_all(action='DESELECT')
-        for o in group:
-            o.select_set(True)
-        bpy.context.view_layer.objects.active = group[0]
+    shades = [o for o in objs if o.data.materials[0].get('kind') == 'shade']
+    rest = [o for o in objs if o not in shades]
+    sel(rest)
+    bpy.ops.object.convert(target='MESH')
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for o in rest:
+        if o.data.materials[0].get('kind', 'bake') in ('bake', 'gloss') and not o.data.uv_layers:
+            box_map(o)
+    by = {}
+    for o in rest:
+        by.setdefault(o.data.materials[0].name, []).append(o)
+    kinds = {'shade': shades}
+    for name, group in by.items():
+        sel(group)
         if len(group) > 1:
             bpy.ops.object.join()
         ob = bpy.context.view_layer.objects.active
         ob.name = f'{R.id}|{name}'
-        joined.append(ob)
-    return joined
+        kinds.setdefault(bpy.data.materials[name].get('kind', 'bake'), []).append(ob)
+    return kinds
 
 
-def lightmap_uv(objs, margin=0.004):
-    bpy.ops.object.select_all(action='DESELECT')
+# lightmap detail, relative: much for what stands near the camera, little for ceilings and big plain walls
+DETAIL = {'tavan': 0.32, 'parchet': 0.80, 'verde': 0.50, 'ocru': 0.50, 'oxblood': 0.50, 'albastru': 0.50, 'toc': 0.45, 'covor': 0.9, 'voal': 0.9, 'voal-roz': 0.9,
+          'gazon': 0.10, 'acoperis': 0.12, 'fatada': 0.6, 'streasina': 0.55, 'piatra': 0.6}
+PROPS = 1.75
+
+
+def box_map(ob, size_m=0.010):
+    """UV islands by dominant axis, in metres: a bevelled box gives six clean rectangles, a vase six patches.
+    Anything thinner than `size_m` is widened, so every face owns some texels."""
+    me = ob.data
+    nf, nl = len(me.polygons), len(me.loops)
+    N = np.empty(nf * 3, np.float32); me.polygons.foreach_get('normal', N); N = N.reshape(-1, 3)
+    ls = np.empty(nf, np.int32); me.polygons.foreach_get('loop_start', ls)
+    lt = np.empty(nf, np.int32); me.polygons.foreach_get('loop_total', lt)
+    ei = np.empty(nl, np.int32); me.loops.foreach_get('edge_index', ei)
+    vi = np.empty(nl, np.int32); me.loops.foreach_get('vertex_index', vi)
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    ax = np.abs(N).argmax(1)
+    side = ax * 2 + (N[np.arange(nf), ax] > 0)
+    parent = list(range(nf))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    first = {}
+    face = np.repeat(np.arange(nf), lt)
+    for f, e in zip(face.tolist(), ei.tolist()):
+        g = first.setdefault((e, int(side[f])), f)
+        if g != f:
+            parent[find(f)] = find(g)
+    root = np.array([find(f) for f in range(nf)])
+    _, comp = np.unique(root, return_inverse=True)
+    P = co[vi]
+    A = ax[face]
+    uv = np.where((A == 0)[:, None], P[:, [1, 2]], np.where((A == 1)[:, None], P[:, [0, 2]], P[:, [0, 1]])).astype(np.float64)
+    c = comp[face]
+    n = comp.max() + 1
+    lo, hi = np.full((n, 2), 1e9), np.full((n, 2), -1e9)
+    np.minimum.at(lo, c, uv); np.maximum.at(hi, c, uv)
+    sc = np.maximum(1.0, size_m / np.maximum(hi - lo, 1e-6))
+    uv = (uv - lo[c]) * np.minimum(sc[c], 1e4)
+    uv[:, 0] += (c % 64) * 8.0                       # apart from each other: the packer moves them anyway
+    uv[:, 1] += (c // 64) * 8.0
+    lay = me.uv_layers.new(name='lightmap') if not me.uv_layers else me.uv_layers[0]
+    lay.data.foreach_set('uv', uv.astype(np.float32).ravel())
+
+
+def atlas(objs, margin):
+    """Pack all islands of a room into one square. Their sizes are in metres, weighted by DETAIL."""
     for o in objs:
-        o.select_set(True)
-        # one UV map only: the lightmap
-        while len(o.data.uv_layers):
-            o.data.uv_layers.remove(o.data.uv_layers[0])
-        o.data.uv_layers.new(name='lightmap')
-    bpy.context.view_layer.objects.active = objs[0]
+        f = DETAIL.get(o.data.materials[0].name, PROPS)
+        lay = o.data.uv_layers[0].data
+        co = np.empty(len(lay) * 2, np.float32)
+        lay.foreach_get('uv', co)
+        lay.foreach_set('uv', co * f)
+    sel(objs)
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0, area_weight=1.0, scale_to_bounds=False)
     bpy.ops.uv.select_all(action='SELECT')
-    bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(margin=margin, rotate=True)
+    bpy.ops.uv.pack_islands(margin=margin, margin_method='FRACTION', rotate=True, shape_method='AABB', scale=True)
     bpy.ops.object.mode_set(mode='OBJECT')
 
 
-def bake_target(objs, img):
-    for o in objs:
-        for m in o.data.materials:
-            nt = m.node_tree
-            n = nt.nodes.get('BAKE') or nt.nodes.new('ShaderNodeTexImage')
-            n.name = 'BAKE'
-            n.image = img
-            for other in nt.nodes:
-                other.select = False
-            n.select = True
-            nt.nodes.active = n
-
-
-def new_image(name, size):
-    img = bpy.data.images.get(name)
-    if img:
-        bpy.data.images.remove(img)
-    img = bpy.data.images.new(name, size, size, float_buffer=True, alpha=False)
+def bake(objs, name, size, passes, samples, kind='DIFFUSE'):
+    w, h = (size, size) if isinstance(size, int) else size
+    old = bpy.data.images.get(name)
+    if old:
+        bpy.data.images.remove(old)
+    img = bpy.data.images.new(name, w, h, float_buffer=True, alpha=False)
     img.colorspace_settings.name = 'Linear Rec.709'
-    return img
-
-
-def bake(objs, img, passes, samples):
-    sc = bpy.context.scene
-    sc.cycles.samples = samples
-    sc.render.bake.margin = 12
-    sc.render.bake.margin_type = 'EXTEND'
-    sc.render.bake.use_pass_direct = 'DIRECT' in passes
-    sc.render.bake.use_pass_indirect = 'INDIRECT' in passes
-    sc.render.bake.use_pass_color = 'COLOR' in passes
-    bake_target(objs, img)
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in objs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
+    bpy.context.scene.cycles.samples = samples
+    for m in {m for o in objs for m in o.data.materials}:
+        nt = m.node_tree
+        n = nt.nodes.get('BAKE') or nt.nodes.new('ShaderNodeTexImage')
+        n.name, n.image = 'BAKE', img
+        for other in nt.nodes:
+            other.select = False
+        n.select = True
+        nt.nodes.active = n
+    sel(objs)
     t = time.time()
-    r = bpy.ops.object.bake(type='DIFFUSE', pass_filter=set(passes), use_clear=True, margin=12)
-    px = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32)
+    kw = dict(pass_filter=set(passes)) if kind == 'DIFFUSE' else dict(normal_space='OBJECT')
+    r = bpy.ops.object.bake(type=kind, use_clear=True, margin=10, margin_type='EXTEND', **kw)
+    px = np.empty(w * h * 4, dtype=np.float32)
     img.pixels.foreach_get(px)
-    print(f'  bake {img.name} {sorted(passes)} {r} {time.time() - t:.0f} s, mean {px.reshape(-1, 4)[:, :3].mean():.4f}', flush=True)
+    a = px.reshape(h, w, 4)[:, :, :3]
+    np.save(os.path.join(OUT, f'{name}.npy'), a)
+    print(f'  bake {name} {w}x{h} {kind} {sorted(passes)} {r} {time.time() - t:.0f} s  mean {a.mean():.5f} max {a.max():.3f}', flush=True)
 
 
-def denoise_image(img):
-    """OIDN through the compositor on a baked image (the bake itself has no denoiser)."""
-    sc = bpy.context.scene
-    sc.use_nodes = True
-    tree = sc.compositing_node_group if hasattr(sc, 'compositing_node_group') else sc.node_tree
-    if tree is None:
-        tree = bpy.data.node_groups.new('denoise', 'CompositorNodeTree')
-        sc.compositing_node_group = tree
-    for n in list(tree.nodes):
-        tree.nodes.remove(n)
-    i = tree.nodes.new('CompositorNodeImage'); i.image = img
-    d = tree.nodes.new('CompositorNodeDenoise')
-    try:
-        d.prefilter = 'ACCURATE'
-    except Exception:
-        pass
-    o = tree.nodes.new('NodeGroupOutput') if hasattr(sc, 'compositing_node_group') else tree.nodes.new('CompositorNodeComposite')
-    if o.bl_idname == 'NodeGroupOutput':
-        tree.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
-    tree.links.new(i.outputs['Image'], d.inputs['Image'])
-    tree.links.new(d.outputs['Image'], o.inputs[0])
-    r = sc.render
-    r.resolution_x, r.resolution_y, r.resolution_percentage = img.size[0], img.size[1], 100
-    r.image_settings.file_format = 'OPEN_EXR'
-    r.image_settings.color_depth = '16'
-    path = os.path.join(OUT, f'{img.name}-dn.exr')
-    # render only the compositor: no scene objects should be rendered, so use an empty view layer pass
-    sc.render.use_compositing = True
-    sc.render.use_sequencer = False
-    for ob in sc.objects:
-        ob.hide_render = True
-    sc.cycles.samples = 1
-    bpy.ops.render.render(write_still=False)
-    res = bpy.data.images['Render Result']
-    res.save_render(path)
-    for ob in sc.objects:
-        ob.hide_render = False
-    return path
+# ----------------------------------------------------------------------------- geometry for the browser
+
+def b64(a):
+    return base64.b64encode(a.tobytes()).decode()
 
 
-def save_exr(img):
-    path = os.path.join(OUT, f'{img.name}.exr')
-    img.filepath_raw = path
-    img.file_format = 'OPEN_EXR'
-    img.save()
-    return path
-
-
-def export_glb(objs, path):
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in objs:
-        o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_texcoords=True,
-                              export_normals=True, export_materials='EXPORT', export_apply=True, export_yup=True,
-                              export_extras=True, export_lights=False, export_cameras=False)
-
-
-# ----------------------------------------------------------------------------- posters
-
-DUSK = 4.0          # blue-hour sky strength
-EXPOSURE = 1.2      # the site uses the same exposure for its tone mapping
-ASPECTS = {'landscape': (1600, 900), 'portrait': (900, 1600), 'ultrawide': (2520, 1080)}
-
-
-def set_camera(rid, aspect):
-    from mathutils import Vector
-    cam_def = json.load(open(SCENES))[rid][aspect]
-    cam = bpy.data.objects.get('cam')
-    if not cam:
-        cd = bpy.data.cameras.new('cam')
-        cam = bpy.data.objects.new('cam', cd)
-        bpy.context.scene.collection.objects.link(cam)
-    cam.location = cam_def['pos']
-    d = Vector(cam_def['target']) - Vector(cam_def['pos'])
-    cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
-    cam.data.sensor_fit = 'VERTICAL'
-    cam.data.angle_y = math.radians(cam_def['fov'])
-    cam.data.clip_start = 0.05
-    bpy.context.scene.camera = cam
-    return cam
-
-
-def posters(rooms, aspects, states, samples, scale):
-    S.reset()
-    sc = bpy.context.scene
-    built = {rid: ROOMS[rid]() for rid in ROOMS}
-    os.makedirs(OUT, exist_ok=True)
-    lights = [o for o in bpy.data.objects if o.type == 'LIGHT']
-    for o in bpy.data.objects:
-        if o.get('glass'):
-            o.hide_render = True        # the site draws its own faint glass
-    for rid in rooms:
-        R, info = built[rid]
-        own = [o for o in R.lamps.objects if o.type == 'LIGHT']
-        for aspect in aspects:
-            set_camera(rid, aspect)
-            w, h = ASPECTS[aspect]
-            sc.render.resolution_x, sc.render.resolution_y = w, h
-            sc.render.resolution_percentage = int(scale * 100)
-            sc.cycles.samples = samples
-            for st in states:
-                dusk_world(DUSK)
-                sc.view_settings.exposure = EXPOSURE
-                sc.view_settings.look = 'None'
-                for l in lights:
-                    l.hide_render = not (st == 'on' and l in own)
-                sc.render.filepath = os.path.join(OUT, f'poster-{rid}-{aspect}-{st}.png')
-                t = time.time()
-                bpy.ops.render.render(write_still=True)
-                print(f'poster {rid} {aspect} {st} {time.time() - t:.0f} s', flush=True)
+def export_mesh(ob):
+    """Triangles with split normals and the lightmap UV, y up, quantised to 16 / 8 bits, for JSON."""
+    me = ob.data
+    me.calc_loop_triangles()
+    nl = len(me.loops)
+    vi = np.empty(nl, np.int32); me.loops.foreach_get('vertex_index', vi)
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co)
+    nr = np.empty(nl * 3, np.float32); me.corner_normals.foreach_get('vector', nr)
+    P, N = co.reshape(-1, 3)[vi], nr.reshape(-1, 3)
+    uv = np.zeros((nl, 2), np.float32)
+    if me.uv_layers:
+        u = np.empty(nl * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', u); uv = u.reshape(-1, 2)
+    tri = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('loops', tri)
+    P = np.stack([P[:, 0], P[:, 2], -P[:, 1]], -1)
+    N = np.stack([N[:, 0], N[:, 2], -N[:, 1]], -1)
+    lo, hi = P.min(0), P.max(0)
+    span = np.maximum(hi - lo, 1e-5)
+    qp = np.round((P - lo) / span * 65535).astype(np.uint16)
+    qn = np.round(np.clip(N, -1, 1) * 127).astype(np.int8)
+    qu = np.round(np.clip(np.stack([uv[:, 0], 1 - uv[:, 1]], -1), 0, 1) * 65535).astype(np.uint16)
+    key = np.concatenate([qp.astype(np.int32), qn.astype(np.int32), qu.astype(np.int32)], 1)
+    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    idx = inv.reshape(-1)[tri]
+    seen = idx[np.sort(np.unique(idx, return_index=True)[1])]       # first-use order compresses better
+    order = np.empty(len(first), np.int64); order[seen] = np.arange(len(seen))
+    idx, pick = order[idx], first[seen]
+    big, m = len(seen) > 65535, me.materials[0]
+    kind = m.get('kind', 'bake')
+    pad = np.zeros((len(pick), 1))
+    out = dict(name=m.name, kind=kind, n=len(seen), t=len(idx) // 3, big=int(big),
+               lo=[round(float(v), 5) for v in lo], span=[round(float(v), 5) for v in span],
+               p=b64(np.concatenate([qp[pick], pad.astype(np.uint16)], 1)), nr=b64(np.concatenate([qn[pick], pad.astype(np.int8)], 1)),
+               i=b64(idx.astype(np.uint32 if big else np.uint16)))
+    if kind in ('bake', 'gloss'):
+        out['uv'] = b64(qu[pick])
+    if m.name in ('coroana', 'gard-viu'):
+        del out['nr']                   # flat silhouettes
+    if kind in ('metal', 'live'):
+        bsdf = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+        out['color'] = [round(float(v), 4) for v in bsdf.inputs['Base Color'].default_value[:3]]
+    if 'rough' in m:
+        out['rough'] = round(float(m['rough']), 3)
+    return out
 
 
 # ----------------------------------------------------------------------------- main
 
-def build(rooms, size, samples, skip_bake=False):
+def build(rooms, size, samples, geometry_only=False):
     S.reset()
     sc = bpy.context.scene
-    sc.cycles.max_bounces = 10
-    sc.cycles.diffuse_bounces = 6
-    sc.cycles.transmission_bounces = 6
-    sc.cycles.sample_clamp_indirect = 6
+    sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.transmission_bounces = 9, 6, 6
+    sc.cycles.sample_clamp_indirect, sc.cycles.sample_clamp_direct = 4, 0
+    sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False
     os.makedirs(OUT, exist_ok=True)
-    os.makedirs(WEB, exist_ok=True)
-    built = {rid: ROOMS[rid]() for rid in ROOMS}      # the whole house is present for every bake
-    meta = {}
-    for rid in rooms:
-        R, info = built[rid]
-        static = apply_and_join_static(R)
-        lightmap_uv(static)
-        lamp_objs = [o for o in R.lamps.objects if o.type == 'MESH']
-        lights = [o for o in bpy.data.objects if o.type == 'LIGHT']
-        own = [o for o in R.lamps.objects if o.type == 'LIGHT']
-        glass = [o for o in bpy.data.objects if o.get('glass')]
-        for g in glass:
-            g.hide_render = True
-        if not skip_bake:
-            # dusk: sky only
-            for l in lights:
-                l.hide_render = True
-            dusk_world(DUSK)
-            img = new_image(f'{rid}-dusk', size)
-            bake(static, img, {'DIRECT', 'INDIRECT', 'COLOR'}, samples)
-            save_exr(img)
-            # lamp: this room's lamp only, world black
-            black_world()
-            for l in own:
-                l.hide_render = False
-            img = new_image(f'{rid}-lamp', size)
-            passes = {'INDIRECT', 'COLOR'} if rid == 'hero' else {'DIRECT', 'INDIRECT', 'COLOR'}
-            bake(static, img, passes, samples)
-            save_exr(img)
-            if rid == 'hero':
-                img = new_image(f'{rid}-albedo', size)
-                bake(static, img, {'COLOR'}, 1)
-                save_exr(img)
-        for g in glass:
-            g.hide_render = False
-        export_glb(static + glass, os.path.join(OUT, f'{rid}-room.glb'))
-        export_glb(lamp_objs, os.path.join(OUT, f'{rid}-lamp.glb'))
-        light = own[0] if own else None
-        meta[rid] = {
-            'lamp': [round(v, 4) for v in info['lamp']],
-            'pull': [round(v, 4) for v in info.get('pull', (0, 0, 0))],
-            'watts': light.data.energy if light else 0,
-            'size': info['size'],
-        }
-    with open(os.path.join(OUT, 'meta.json'), 'w') as f:
-        json.dump(meta, f, indent=1)
-    print(json.dumps(meta))
+    t0 = time.time()
+    MT = materials()
+    built = {rid: BUILDERS[rid](MT) for rid in BUILDERS}          # the whole house stands for every bake
+    kinds = {rid: group_by_material(built[rid]) for rid in BUILDERS}
+    print(f'  built in {time.time() - t0:.0f} s', flush=True)
+    for o in bpy.data.objects:                                    # panes would only add noise
+        if o.type == 'MESH' and o.data.materials and o.data.materials[0].get('kind') == 'glass':
+            o.hide_render = True
+    lights = [o for o in bpy.data.objects if o.type == 'LIGHT']
+    for job in rooms:                                             # "salon" or "salon:3072:24" (size, samples)
+        rid, *opt = job.split(':')
+        if opt:
+            size, samples = int(opt[0]), int(opt[1])
+        R, K = built[rid], kinds[rid]
+        baked = K.get('bake', []) + K.get('gloss', [])
+        atlas(baked, margin=0.0011)
+        meshes = [export_mesh(o) for k in ('bake', 'gloss', 'metal', 'live', 'glass') for o in K.get(k, [])]
+        if rid == 'afara':              # the garden is seen from every room, so it loads before the facade
+            leafy = [m for m in meshes if m['name'] in ('coroana', 'gard-viu', 'ram', 'ierburi')]
+            json.dump(dict(room='gradina', meshes=leafy), open(os.path.join(OUT, 'gradina.json'), 'w'))
+            meshes = [m for m in meshes if m not in leafy]
+        json.dump(dict(room=rid, meshes=meshes), open(os.path.join(OUT, f'{rid}.json'), 'w'))
+        json.dump(dict(x=R.X, w=R.W, h=H, d=D, front=FRONT, windows=R.windows, lamps=R.lamps.items, info=R.info,
+                       shade=dict(nth=SHADE_NTH, nz=SHADE_NZ, ni=SHADE_NI, tiles=R.lamps.count)), open(os.path.join(OUT, f'{rid}-meta.json'), 'w'), indent=1)
+        print(f'  {rid}: {sum(m["n"] for m in meshes)} vertices, {sum(m["t"] for m in meshes)} triangles', flush=True)
+        if geometry_only:
+            continue
+        bake(baked, f'{rid}-albedo', size, {'COLOR'}, 8)
+        bake(baked, f'{rid}-normal', size, set(), 1, kind='NORMAL')
+        shade_size = (1024, 512) if R.lamps.count == 1 else (2048, 512)
+        for l in lights:
+            l.hide_render = True
+        dusk_world()
+        bake(baked, f'{rid}-dusk', size, LIGHT, samples)
+        if K['shade']:
+            bake(K['shade'], f'{rid}-shade-dusk', shade_size, LIGHT | {'COLOR'}, samples)
+        black_world()
+        if rid == 'afara':
+            for other in LAYOUT:
+                for l in lights:
+                    l.hide_render = l not in built[other].lamps.lights
+                bake(baked, f'afara-lamp-{other}', size // 2, LIGHT, samples)
+            continue
+        for l in R.lamps.lights:
+            l.hide_render = False
+        bake(baked, f'{rid}-lamp', size, {'INDIRECT'} if rid == 'salon' else LIGHT, samples)
+        bake(K['shade'], f'{rid}-shade-lamp', shade_size, LIGHT | {'COLOR'}, samples * 2)
+    print(f'  total {time.time() - t0:.0f} s', flush=True)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('cmd', choices=['build', 'poster'])
-    ap.add_argument('--aspects', default='landscape')
-    ap.add_argument('--states', default='off,on')
-    ap.add_argument('--scale', type=float, default=1.0)
-    ap.add_argument('--rooms', default='hero')
+    ap.add_argument('--rooms', default='salon')
     ap.add_argument('--size', type=int, default=1024)
-    ap.add_argument('--samples', type=int, default=64)
-    ap.add_argument('--skip-bake', action='store_true')
+    ap.add_argument('--samples', type=int, default=32)
+    ap.add_argument('--geometry', action='store_true')
     a = ap.parse_args()
-    if a.cmd == 'build':
-        build(a.rooms.split(','), a.size, a.samples, a.skip_bake)
-    else:
-        posters(a.rooms.split(','), a.aspects.split(','), a.states.split(','), a.samples, a.scale)
+    build(a.rooms.split(','), a.size, a.samples, a.geometry)
