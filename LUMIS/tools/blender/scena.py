@@ -187,7 +187,7 @@ def pla(name, color, lit=False):
     tr = nt.nodes.new('ShaderNodeBsdfTranslucent')
     tr.inputs['Color'].default_value = (*[min(1, c * 1.05) for c in color], 1)
     mix = nt.nodes.new('ShaderNodeMixShader')
-    mix.inputs['Fac'].default_value = 0.42 if lit else 0.18
+    mix.inputs['Fac'].default_value = 0.6 if lit else 0.18
     nt.links.new(p.outputs[0], mix.inputs[1])
     nt.links.new(tr.outputs[0], mix.inputs[2])
     # faint printed layer lines, 0.2 mm apart
