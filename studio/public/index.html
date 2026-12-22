@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ro">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Catalog produse · LUMIS Studio</title>
+  <link rel="stylesheet" href="/style.css" />
+  <header>
+    <div class="wrap row">
+      <strong>LUMIS</strong><span>Studio</span><small id="connection">Conectare…</small>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="row heading">
+      <div>
+        <h1>Catalog produse</h1>
+        <div id="summary"></div>
+      </div>
+      <button id="add" class="primary" disabled><b>＋</b> Adaugă produs</button>
+    </div>
+    <div class="row toolbar">
+      <nav aria-label="Categorie">
+        <button data-filter="all">Toate</button><button data-filter="pendants">Lustre</button
+        ><button data-filter="lamp">Lămpi de masă</button>
+      </nav>
+      <input
+        id="search"
+        type="search"
+        placeholder="Caută nume sau SKU"
+        aria-label="Caută nume sau SKU"
+      />
+      <select id="status" aria-label="Filtrează după stare">
+        <option value="">Toate stările</option>
+      </select>
+    </div>
+    <section id="grid" aria-live="polite"></section>
+    <footer>Imaginile sunt randări digitale.</footer>
+  </main>
+  <dialog>
+    <form>
+      <div class="row">
+        <h2></h2>
+        <button id="close" type="button" aria-label="Închide">×</button>
+      </div>
+      <div class="fields">
+        <label>Nume<input name="name" maxlength="80" required /></label>
+        <label
+          >SKU<input
+            name="sku"
+            maxlength="32"
+            pattern="[a-zA-Z0-9][a-zA-Z0-9\-]*"
+            placeholder="LM-..."
+            required
+        /></label>
+        <label>Tip<select name="type"></select></label>
+        <label>Stare<select name="status"></select></label>
+        <label
+          >Preț de bază (lei)<input
+            name="price"
+            type="number"
+            step=".01"
+            min="0"
+            max="999999.99"
+            placeholder="Nestabilit"
+        /></label>
+      </div>
+      <label>Note interne<textarea name="notes" rows="2" maxlength="2000"></textarea></label>
+      <h3>Variante</h3>
+      <div id="variants"></div>
+      <button id="variant" type="button">＋ Adaugă variantă</button>
+      <div id="options" class="fields"></div>
+      <p role="alert"></p>
+      <div class="row">
+        <button id="cancel" type="button">Anulează</button
+        ><button class="primary" id="save">Salvează</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="/app.js"></script>
+</html>
