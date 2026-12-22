@@ -180,10 +180,9 @@ export async function createPlates(canvas, { manifest, reduce = false, lite = fa
     const e = manifest[id][shape], c = e.camera || [0.55, 0.5];
     if (reduce) return [1, 0.5, 0.5, 0];
     if (id === 'noapte') {
-      const t = smooth(-p), from = e.spots?.citit || c;                 // back out of the last window
-      const z = Math.exp(Math.log(4.2) * t) * (1 + 0.03 * push);
-      const k = t > 0 ? (1 - 1 / z) / (1 - 1 / 4.2) : 0;
-      return [z, 0.5 + (from[0] - 0.5) * k * (z / (z - 1 + 1e-6)) * (1 - 1 / z), 0.5 + (from[1] - 0.5) * k * (z / (z - 1 + 1e-6)) * (1 - 1 / z), 0.02];
+      // back out of the last window: it stays where it will be, the house closes in around it
+      const from = e.spots?.citit || c;
+      return [Math.exp(Math.log(5) * smooth(-p)) * (1 + 0.03 * push), from[0], from[1], 0.02];
     }
     const z = p < 0 ? 1.0 + 0.035 * smooth(1 + p) : 1.035 + 0.02 * push + 0.30 * smooth(p) ** 1.3;
     return [z, c[0], c[1], 0.05 + 0.5 * (z - 1.035)];
