@@ -47,6 +47,8 @@ export function initWalk({ house, rooms, reduce, onRoom = () => {}, setStage }) 
   ScrollTrigger.create({ trigger: document.body, start: 0, end: 'max', onUpdate: update });
   ScrollTrigger.addEventListener('refresh', layout);
   addEventListener('resize', layout);
+  // filters, the light lab and late fonts change the height of the page: the rooms after them move
+  new ResizeObserver(layout).observe(document.getElementById('main') || document.querySelector('main') || document.body);
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
   layout();
   cam.u = goal(window.scrollY); apply();

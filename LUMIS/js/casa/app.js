@@ -60,6 +60,7 @@ async function startStills(manifest) {
   house.current.setDimmer(dimmer.bright, 0);
   rooms.sync();
   cord.wait();
+  window.LUMIS = { house: house.current, rooms, walk };
 }
 async function start() {
   let manifest;
