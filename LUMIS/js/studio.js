@@ -245,7 +245,9 @@ export function createStudio(canvas, { reduceMotion = false } = {}) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = w / h < 0.8 ? 32 : 26;
+    const low = h < 560;                    // phones: two rows of controls lie over the bottom of the view
+    camera.fov = low || w / h < 0.8 ? 32 : 26;
+    if (low) camera.setViewOffset(w, h, 0, 46, w, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     request();
   });
