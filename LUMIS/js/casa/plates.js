@@ -330,8 +330,9 @@ export async function createPlates(canvas, { manifest, reduce = false, lite = fa
   /* ---------- a hanging lamp that was nudged ---------- */
   const sway = { a: 0, v: 0 };
   tickers.add((dt) => {
-    if (Math.abs(sway.a) + Math.abs(sway.v) < 6e-4) { if (sway.a) { sway.a = sway.v = 0; dirty = Math.max(dirty, 1); } return false; }
-    sway.v += (-9.81 / 1.25 * Math.sin(sway.a) - 0.62 * sway.v) * dt; sway.a += sway.v * dt;
+    if (Math.abs(sway.a) + Math.abs(sway.v) < 6e-4 || where > 0.95) {          // at rest, or out of sight
+      if (sway.a) { sway.a = sway.v = 0; dirty = Math.max(dirty, 1); } return false; }
+    sway.v += (-9.81 / 1.25 * Math.sin(sway.a) - 0.85 * sway.v) * dt; sway.a += sway.v * dt;
     return true;
   });
   const kick = (v) => { if (!reduce && plates.salon?.swing) { sway.v += v * 0.42; invalidate(1); } };
