@@ -18,7 +18,7 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--night); -webkit-text-size-adjust: 100%; scrollbar-color: #2B3859 var(--night); }
-body { margin: 0; background: transparent; color: var(--text); font: 400 17px/1.55 var(--ui); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+body { position: relative; margin: 0; background: transparent; color: var(--text); font: 400 17px/1.55 var(--ui); overflow-x: clip; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
 ul, ol { list-style: none; } fieldset { border: 0; min-width: 0; } legend { padding: 0; }
 img, canvas { display: block; max-width: 100%; } img { height: auto; }
@@ -196,7 +196,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .gifts h3 { font-family: var(--display); font-weight: 360; font-size: clamp(26px, 2.4vw, 38px); line-height: 1.1; color: var(--lit); }
 .gifts dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .gifts dt { font-weight: 600; color: var(--lit-2); } .gifts dd { color: var(--dim); font-size: 16px; }
 
-.foot { position: relative; background: var(--night); padding-block: 40px calc(40px + env(safe-area-inset-bottom, 0px)); color: var(--dim); font-size: 15px; }
+.foot { position: absolute; inset: auto 0 0; background: var(--night); padding-block: 40px calc(40px + env(safe-area-inset-bottom, 0px)); color: var(--dim); font-size: 15px; }
 .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 32px; }
 
 /* ---------- dialogs ---------- */
@@ -280,12 +280,19 @@ dialog::backdrop { background: rgb(4 7 14 / .74); }
   #lustre .scene-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #lustre .switch { margin-top: auto; } #lustre .scene-links { display: flex; } #lustre .scene-links li:nth-child(2) { display: none; }
   .finale .scene-copy, .calm-top .scene-copy { max-width: 100%; height: auto; } .finale .scene-text, .calm-top .scene-text { margin-top: 0; }
   .lit-title { font-size: clamp(40px, 11.6vw, 84px); } .scene-first .lit-title { font-size: clamp(54px, 16.4vw, 124px); }
+  .foot { padding-block: 14px calc(4px + env(safe-area-inset-bottom, 0px)); font-size: 13.5px; line-height: 1.4; } .foot-row { gap: 2px 24px; } .foot .link { font-size: 14.5px; }
   .finale .lit-title { font-size: clamp(38px, 11vw, 84px); } .scene-links { display: grid; gap: 0; }
   .lab-panel { top: auto; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: none; width: auto; right: var(--gutter); gap: 11px; } .lab-panel > p { display: none; } .lab-panel .h2 { font-size: 30px; }
   .lab-panel::before { inset: -60px calc(-1 * var(--gutter)) -40px; background: linear-gradient(0deg, rgb(5 8 16 / .92), rgb(5 8 16 / .76) 72%, transparent); }
   #labPick { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--gutter)); padding: 3px var(--gutter); scrollbar-width: none; } #labPick label { flex: none; } .lab-pick legend { display: none; }
   .lab-sliders label { margin-top: 2px; } .lab-sliders label[for=labY], #labY { display: none; }
 }
+/* ultrawide: titles on one line, so the lower part of the room stays free; the catalogue uses the width */
+@media (min-aspect-ratio: 2/1) and (min-width: 1700px) {
+  .scene-copy { max-width: 58vw; } .lit-title { white-space: nowrap; } .scene-first .lit-title { white-space: normal; }
+  .foot { padding-block: 14px; }
+}
+@media (min-width: 2000px) { .wrap { max-width: 2120px; } .cards { gap: 40px 32px; } }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { .lit-title, .scene-first .lit-title { font-size: clamp(34px, 11vh, 64px); } .scene-pin { padding-top: 76px; } }
 
 /* without JavaScript: every room is its own picture */

@@ -145,7 +145,7 @@ def manifest():
             w, h = foto.SHAPES[s]
             e = dict(w=w, h=h, widths=list(WIDTHS[s]), spots={k: v for k, v in spots.items() if k not in ('swing', 'pivot')})
             if 'lamp' in spots:
-                e['focus'] = [round(min(0.9, spots['lamp'][0] + 0.02), 3), 0.35 if n != 'noapte' else 0.5]
+                e['focus'] = [round(min(0.9, spots['lamp'][0] + 0.02), 3), dict(salon=0.35, masa=0.02, pat=0.62, citit=0.9).get(n, 0.5)]   # what an ultrawide window keeps
             if n == 'salon':                                 # the pull cord hangs in this room, drawn over the picture
                 (cx, cy, cz), lens, shift = {'landscape': ((0.10, -3.60, 1.24), 40, -0.055), 'portrait': ((0.34, -4.30, 1.30), 50, -0.075)}[s]
                 kx, ky, kz = foto.KNOB[s]

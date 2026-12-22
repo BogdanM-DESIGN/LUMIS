@@ -182,10 +182,11 @@ export async function createPlates(canvas, { manifest, reduce = false, lite = fa
     if (id === 'noapte') {
       // back out of the last window: it stays where it will be, the house closes in around it
       const from = e.spots?.citit || c;
-      return [Math.exp(Math.log(5) * smooth(-p)) * (1 + 0.03 * push), from[0], from[1], 0.02];
+      return [Math.exp(Math.log(5) * smooth(-p)) * (1 + 0.03 * push), from[0], from[1], 0];
     }
     const z = p < 0 ? 1.0 + 0.035 * smooth(1 + p) : 1.035 + 0.02 * push + 0.30 * smooth(p) ** 1.3;
-    return [z, c[0], c[1], 0.05 + 0.5 * (z - 1.035)];
+    // at rest the picture is exactly the photograph; depth only bends it while the camera is moving through
+    return [z, c[0], c[1], 0.5 * Math.max(0, z - 1.06)];
   }
 
   /* ---------- light ---------- */

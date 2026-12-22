@@ -165,6 +165,7 @@ LAB = {                                                 # parts: (shade, x, z) o
     'trio': [('ribbed', -0.062, 0.480), ('twist', 0.062, 0.240), ('wave', 0.0, 0.0)],
     'm-twist': 'twist', 'm-ribbed': 'ribbed'}
 BOX = {'trio': (0.40, 1.60, 0.30), 'm': (0.62, 0.36, 0.10), 'one': (0.30, 1.30, 0.22)}      # width, height, how much lies below z = 0
+GAIN = 9.0                                              # exposure of the lamp light, as in the first room
 LIGHT = (4.0, 3.2)                                      # metres of wall in a light picture, lamp origin in the middle
 
 
@@ -173,7 +174,7 @@ def lab_box(k):
 
 
 def lab_lamp(k):
-    F.CURRENT.clear(); F.CURRENT.update(lamp=1.0); F.GROUP['now'] = 'lamp'
+    F.CURRENT.clear(); F.CURRENT.update(lamp=GAIN); F.GROUP['now'] = 'lamp'
     if k.startswith('m-'):
         F.table_lamp(LAB[k], 'monolit', 0, -0.17, 0, '#222120', 'lumina', watts=3.0, face=90, shine=2.3)
         w = F.top_wood('floor.oak', size=1.0, sat=0.85, val=0.42, name='polita')
@@ -198,27 +199,34 @@ def develop_lamp(k):
     white = (a > 0.95) & (al.mean(-1) > 0.6)                     # the shade: as bright as in the unlit rooms
     e = 0.095 / float(un(ev)[white].mean())
     save(V.grade(un(ev) * e, 3, grain=0, flat=True), a, f'lab-{k}-stins', 90)
-    save(V.grade(un(ev) * e * 0.6 + un(la) * 1.4, 3, grain=0, flat=True), a, f'lab-{k}-aprins', 90)
+    save(V.grade(un(ev) * e * 0.6 + un(la) * GAIN, 3, grain=0, flat=True), a, f'lab-{k}-aprins', 90)
 
 
-def lab():
-    os.makedirs(WEB, exist_ok=True)
-    meta = {}
-    for k in LAB:
+def lab_portraits(keys=tuple(LAB), samples=128):
+    """The lamps themselves, cut out."""
+    for k in keys:
         w, h, down = lab_box(k)
-        # 1. the lamp itself, cut out
         F.start(round(w * PPM), round(h * PPM))
         F.world('autumn_hockey_2k', 0.85, (0.19, 0.32, 0.76), turn=200)
         lab_lamp(k)
         F.panel((-3, 0, -3), (6, 0, 0), (0, 0, 6), D.plaster('#8F8A80')).visible_camera = False
         F.soft((-2.4, -2.6, 1.2), (0, 0, 0), (1.4, 1.6), 9.0, (0.34, 0.53, 1.0))
+        if not k.startswith('m-'):                                # a table under the lamp, out of the frame: what it sends back draws the ribs
+            F.panel((-0.7, -1.0, -0.78), (1.4, 0, 0), (0, 1.0, 0), F.top_wood('floor.oak', size=1.0, sat=0.85, val=0.6, name='masa')).visible_camera = False
         d = 3.3
         lens = 36 * d / max(w, h)
         F.shoot((0, -0.30 - d, 0.10), lens, (0, -0.30, 0.10), stop=8, shift=(0, (h / 2 - down - 0.10) / max(w, h)))
         p = os.path.join(OUT, f'lab-{k}.exr')
-        shot(p, 128, alpha=True)
+        shot(p, samples, alpha=True)
         develop_lamp(k)
-        # 2. its light on a white wall, without the lamp in the way
+
+
+def lab():
+    os.makedirs(WEB, exist_ok=True)
+    lab_portraits()
+    meta = {}
+    for k in LAB:                                                 # their light on a white wall, without the lamp in the way
+        w, h, down = lab_box(k)
         F.start(400, 320)
         lab_lamp(k)
         for o in bpy.data.objects:
@@ -264,6 +272,8 @@ if __name__ == '__main__':
         if job == 'leagan':
             for s in SWAY:
                 sway(s, 72)
+        elif job == 'lab-lampi':
+            lab_portraits()
         elif job == 'lab-dezvoltare':
             for k in LAB:
                 develop_lamp(k)
