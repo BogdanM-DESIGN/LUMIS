@@ -1,29 +1,31 @@
-# Deep research pentru LUMIS
+# LUMIS deep research
 
-Cinci cercetări separate, fiecare cu folderul și promptul ei. Prompturile sunt în engleză, ca să prindă mai multe surse. Rapoartele vin în română.
+Five separate research tasks. Each one has its own folder and its own prompt. The prompts are in English and ask for the report in Romanian.
 
-| Folder | Promptul | Ce hotărâm cu el |
+| Folder | Prompt | What it helps us decide |
 | --- | --- | --- |
-| 1 | [Produse de iluminat](1-produse-iluminat/prompt-produse-iluminat.md) | în ce categorii intrăm și care sunt primele trei produse; acoperă toată piața de iluminat |
-| 2 | [Blender](2-blender/prompt-blender.md) | cum lucrăm piesele, randările și clipurile, și ce programe merită |
-| 3 | [Design 3D](3-design-3d/prompt-design-3d.md) | stilul LUMIS și următoarele trei forme de printat |
-| 4 | [Promovare](4-promovare/prompt-promovare.md) | canalele, ideile de clipuri și planul pe 90 de zile |
-| 5 | [Piese electronice](5-electronice/prompt-electronice.md) | ce cumpărăm pentru prototip, pentru 10 lămpi și pentru 100 |
+| 1 | [Lighting products](1-lighting-products/prompt-lighting-products.md) | which lighting categories to enter and which three products to make first; covers the whole lighting market |
+| 2 | [Blender](2-blender/prompt-blender.md) | how to make printable shapes, room pictures and short videos, and which add-ons are worth it |
+| 3 | [3D design](3-3d-design/prompt-3d-design.md) | the LUMIS style and the next three shapes to prototype |
+| 4 | [Promotion trends](4-promotion-trends/prompt-promotion-trends.md) | channels, video ideas and a 90-day plan |
+| 5 | [Electronic parts](5-electronic-parts/prompt-electronic-parts.md) | what to buy for one prototype, for 10 lamps and for 100 |
 
-## Cum le folosești
+## How to use them
 
-1. Deschizi promptul și apeși **Copy raw file**, în dreapta sus.
-2. Îl lipești într-o conversație nouă, cu Deep Research pornit. Faci câte o conversație pentru fiecare.
-3. Salvezi raportul ca `RAPORT.md` în același folder.
+1. Open a prompt and press **Copy raw file**, at the top right.
+2. Paste it into a new chat with Deep Research turned on. Use one chat for each prompt.
+3. Save the report as `REPORT.md` in the same folder.
 
-Ordinea recomandată: **5**, pentru că prototipul are nevoie de banda LED, apoi **1**, **3**, **4** și **2**. Dacă raportul 1 există deja, atașează-l la 3 și la 4.
+Recommended order: **5** first, because the prototype needs its LED strip, then **1**, **3**, **4** and **2**. When report 1 exists, attach it to 3 and 4.
 
-## De verificat la fiecare raport
+To get a report in English, change "in Romanian" to "in English" in the Report format section.
 
-- Deschide câteva linkuri la întâmplare și vezi dacă pagina chiar spune ce scrie în raport.
-- Prețurile și regulile se schimbă: verifică-le din nou înainte să cumperi sau să vinzi.
-- Ce ține de siguranța electrică, de lege și de taxe se confirmă cu un specialist.
+## Check every report
 
-Repo-ul e public. Nu pune în rapoarte costuri interne, date de clienți sau parole.
+- Open a few links at random and see whether the page really says what the report claims.
+- Prices and rules change, so check them again before you buy or sell.
+- Confirm electrical safety, legal and tax points with a specialist.
 
-Contextul din prompturi e din 22 decembrie 2026. După primul print, schimbă rândul „Not done yet” din fiecare prompt.
+This repository is public. Do not save internal costs, customer data or passwords in the reports.
+
+The project context in the prompts is dated 22 December 2026. After the first print, update the "Not done yet" line in each prompt.
