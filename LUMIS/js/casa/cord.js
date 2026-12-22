@@ -64,7 +64,6 @@ export function initCord({ house, rooms, reduce }) {
 
   const sayState = (on) => {
     cord.setAttribute('aria-pressed', String(on));
-    cord.setAttribute('aria-label', on ? 'Stinge lampa' : 'Aprinde lampa');
     hint.classList.toggle('done', on || st.used);
   };
   // nobody touches the cord for four seconds: the lamp comes on by itself, once

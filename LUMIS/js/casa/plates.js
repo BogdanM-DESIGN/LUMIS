@@ -29,7 +29,7 @@ in vec2 a; out vec2 p; void main(){ p = a * .5 + .5; p.y = 1. - p.y; gl_Position
 const FRAG = `#version 300 es
 precision highp float;
 in vec2 p; out vec4 o;
-uniform sampler2D aOff, aOn, aDep, bOff, bOn, bDep, m1, m2, pOff, pOn, sOff, sOn;
+uniform sampler2D aOff, aOn, aDep, bOff, bOn, bDep, m1, m2, pOff, pOn, sOff, sOn, halo;
 uniform vec4 aWin, bWin;          // screen -> picture: scale, offset
 uniform vec4 aCam, bCam;          // zoom, centre x, centre y, depth
 uniform vec3 aL, bL[4];           // lamp light: level x colour
@@ -66,6 +66,7 @@ void main(){
     v = vec2(v.x * k - v.y * s, v.x * s + v.y * k) / vec2(aspect, 1.) + swing.zw;
     vec2 t = (v - reg.xy) / reg.zw;
     if (all(greaterThan(t, vec2(0.))) && all(lessThan(t, vec2(1.)))) {
+      c += texture(halo, t).rgb * aL;                       // its glare in the lens moves with it
       vec4 a = texture(sOff, t), b = texture(sOn, t);
       c = mix(c, light(a.rgb, b.rgb, aL), a.a);
     }
@@ -110,7 +111,7 @@ export async function createPlates(canvas, { manifest, reduce = false, lite = fa
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const UNITS = ['aOff', 'aOn', 'aDep', 'bOff', 'bOn', 'bDep', 'm1', 'm2', 'pOff', 'pOn', 'sOff', 'sOn'];
+  const UNITS = ['aOff', 'aOn', 'aDep', 'bOff', 'bOn', 'bDep', 'm1', 'm2', 'pOff', 'pOn', 'sOff', 'sOn', 'halo'];
 
   function texture(img, { srgb = true, mips = true } = {}) {
     const t = gl.createTexture();
@@ -159,7 +160,7 @@ export async function createPlates(canvas, { manifest, reduce = false, lite = fa
   async function needSwing() {
     const s = manifest.salon[shape].swing, p = plates.salon;
     if (!s || !p || p.swing || reduce) return;
-    const mine = epoch, t = await Promise.all(['fara-stins', 'fara-aprins', 'lampa-stins', 'lampa-aprins'].map((k) => load(file('salon', k, 0, 'webp'), { mips: false })));
+    const mine = epoch, t = await Promise.all(['fara-stins', 'fara-aprins', 'lampa-stins', 'lampa-aprins', 'halou'].map((k) => load(file('salon', k, 0, 'webp'), { mips: k !== 'halou' })));
     if (mine === epoch) p.swing = { reg: s.region, pivot: s.pivot, t };
   }
   function drop(id) {

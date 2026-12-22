@@ -108,8 +108,17 @@ def develop_sway(shape):
     for state, full, bare in (('stins', ev * a, e2 * a), ('aprins', ev * a * mix + la * b, e2 * a * mix + l2 * b)):
         done = V.grade(full, 1)
         im = full.copy(); im[s] = bare
-        # the glare of the lamp stays where it was: it is added from the full picture
         patch = V.grade(im, 1, glare_from=full)[s]
+        if state == 'aprins':                 # the lamp's glare in the lens goes with the lamp: its own picture, added on top
+            dec = lambda x: np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
+            whole = dec(patch)
+            halo = cv2.GaussianBlur(np.maximum(whole - dec(V.grade(im, 1)[s]), 0).astype(np.float32), (0, 0), 2.5)
+            fade = lambda n, a, b: np.minimum(np.clip(np.arange(n) / (n * a + 1e-6), 0, 1), np.clip((n - 1 - np.arange(n)) / (n * b), 0, 1))
+            m = np.outer(fade(ch, 0.12, 0.22), fade(cw, 0.22, 0.22)); m = m * m * (3 - 2 * m)
+            halo = halo * m[..., None].astype(np.float32)
+            patch = V.encode(np.maximum(whole - halo, 0))
+            small = V.encode(cv2.resize(halo, (cw // 2, ch // 2), interpolation=cv2.INTER_AREA))
+            save(small + (np.random.default_rng(3).random(small.shape) - 0.5) / 255, None, f'salon-{shape}-halou', 94)
         save(patch, None, f'salon-{shape}-fara-{state}')
         save(done[s], al_, f'salon-{shape}-lampa-{state}')
     info = json.load(open(os.path.join(OUT, f'salon-{shape}.json')))

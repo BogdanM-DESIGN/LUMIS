@@ -23,7 +23,7 @@ const rooms = initRooms({
 });
 const count = () => {
   const n = rooms.lit().length, el = document.getElementById('litCount'), all = document.getElementById('lightAll');
-  el.textContent = n === 4 ? 'Toate cele patru camere sunt aprinse.' : n === 0 ? 'Casa e stinsă. Aprinde o cameră sau toate patru.' : `Ai aprins ${n === 1 ? 'o cameră' : `${n} camere`} din patru.`;
+  el.textContent = n === 4 ? 'Toate cele patru camere sunt aprinse.' : n === 0 ? 'Casa e stinsă. Aprinde o cameră sau toate patru.' : `Ai aprins ${n === 1 ? 'o cameră' : `${n === 2 ? 'două' : 'trei'} camere`} din patru.`;
   all.hidden = n === 4;
   rooms.measure();
 };

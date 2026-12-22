@@ -1,6 +1,6 @@
 # Ce a fost verificat și ce nu
 
-Data: 26 octombrie 2026.
+Actualizat: 22 decembrie 2026.
 
 ## Verificat automat, la fiecare rulare
 
@@ -17,6 +17,22 @@ Data: 26 octombrie 2026.
 - `python tests/lamp-audit.py` (2 teste): litofania aplică orientarea EXIF înainte de alegerea așezării; o punte lungă (disc Ø90 pe stâlp Ø10) e semnalată pentru revizuire.
 - `lampa/overhang.py` verifică și cel mai subțire perete de lângă inel (minimum 0,8 mm). Înainte de corectură era 0,20 mm pe toate soclurile; acum e 0,85 mm (Galet), 3,65 mm (Monolit), 1,21 mm (Con). Punțile: cea mai lungă are 6,9 mm (locașurile din capac).
 - Perechile de imagini zi/seară din colecție sunt aliniate la cel mult 1 px, deci trecerea la hover nu sare.
+
+## Casa la amurg (22 decembrie 2026, `redesign/light`)
+
+**Imaginile.** Toate sunt randări Blender Cycles, nu fotografii. Lămpile vin din `lampa/geom.py` și `lampa/lustra.py`, adică din aceleași forme care se printează. Fiecare cameră are două stări, stinsă și aprinsă, din același cadru. Au fost privite la 100% și refăcute unde aveau defecte (obiecte care pluteau, colțuri de ramă, lămpi ascunse după tocul ferestrei). Lumina abajururilor e **calculată** din grosimea peretelui printat, nu măsurată pe o lampă.
+
+**Verificat în Chromium headless, cu WebGL 2 prin software:**
+
+- `node --test tests/*.test.mjs` 22/22; `tests/browser-smoke.cjs` 22 de verificări, fără erori în pagină și fără cereri eșuate; `tests/audit-regressions.py` 6/6.
+- Capturi la 390 × 844, 1440 × 900 și 2560 × 1080, în repaus, la mijlocul animațiilor și la final.
+- Contrastul fiecărui text de peste fotografii, măsurat pe pixelii din spate, cu lampa aprinsă și stinsă, la cele trei mărimi: peste tot cel puțin AA (4,5:1, respectiv 3:1 la titluri).
+- axe-core (WCAG 2.0–2.2 A și AA) pe pagină, pe fișele de produs și pe coș: nicio abatere.
+- Doar cu tastatura: șnurul, întrerupătoarele, laboratorul, colecția, fișa, „Adaugă în coș”, coșul, Escape înapoi la cardul de unde ai plecat.
+- Drumul până la ultimul pas dinainte de comandă. „Finalizează comanda” rămâne dezactivat intenționat; nu s-a trimis nicio comandă.
+- Fără WebGL (`?no3d`), fără JavaScript și cu „mișcare redusă”: pagina rămâne completă.
+
+**Nu a fost verificat:** cadrele pe secundă pe un telefon sau laptop real (mediul de test nu are placă video, deci orice cifră de aici ar fi înșelătoare); Safari pe iPhone și Mac; Firefox; cititoare de ecran reale; culoarea pe un ecran calibrat.
 
 ## Lustre și design luminos (21 decembrie 2026, `claude/lumis-v4`)
 

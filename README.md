@@ -4,7 +4,15 @@
 
 Lămpi decorative printate 3D: site de prezentare cu configurator și fișierele pentru lampa reală, din aceeași sursă.
 
-## Ce e nou: lustre și design luminos (`claude/lumis-v4`, 21 decembrie 2026)
+## Ce e nou: casa la amurg (`redesign/light`, 22 decembrie 2026)
+
+- Pagina e o casă seara: tragi de șnur și se aprinde lampa, apoi treci prin camere derulând. Fiecare lampă aprinsă rămâne aprinsă, iar la final vezi casa din stradă.
+- Toate imaginile sunt randate din nou, cu lămpile din fișierele CAD, în camere cu mobilă și texturi scanate CC0 ([surse](LUMIS/CREDITS.md)). Rămân randări: lista de fotografii reale de făcut e în [`LUMIS/docs/FOTOGRAFII.md`](LUMIS/docs/FOTOGRAFII.md).
+- Laborator de lumină: schimbi lampa, o tragi în sus sau în jos, îi reglezi intensitatea și temperatura.
+- Catalogul, configuratorul 3D, coșul și linkurile directe funcționează ca înainte.
+- Designul anterior, luminos, e pe `main`: `git checkout main`.
+
+## Versiunea luminoasă: lustre (`claude/lumis-v4`, 21 decembrie 2026)
 
 - Lustre LUMIS: sferele Twist, Ribbed și Wave (Ø 20,5 cm) și Trio (3 sfere pe o rozetă). Fișiere de print în `LUMIS/lampa/print/lustra/`, generate de `LUMIS/lampa/lustra.py`; ghid în `LUMIS/lampa/GHID-LUSTRA.md`. Nimic nu a fost printat.
 - Site refăcut în stil luminos: carduri mari cu „Personalizează”, filtre, configurator 3D pentru lustre (compoziție, abajur pe fiecare lampă, înălțimi, inel), secțiunea zi/seară și „Făcută în România”.
@@ -43,8 +51,8 @@ Lămpi decorative printate 3D: site de prezentare cu configurator și fișierele
 ```
 cd LUMIS
 python3 -m http.server 8080          # site-ul, la http://localhost:8080
-node --test tests/*.test.mjs         # 19 teste: coș, linkuri, potrivirea formelor site / piese
-node tests/browser-smoke.cjs         # 14 verificări în Chromium (necesită Playwright)
+node --test tests/*.test.mjs         # 22 de teste: coș, linkuri, potrivirea formelor site / piese
+node tests/browser-smoke.cjs         # 22 de verificări în Chromium (necesită Playwright)
 python tests/audit-regressions.py URL # 6 regresii în browser (Playwright pentru Python)
 python lampa/generate.py             # regenerează piesele (necesită trimesh, manifold3d, shapely)
 python lampa/overhang.py             # pante de print și pereți

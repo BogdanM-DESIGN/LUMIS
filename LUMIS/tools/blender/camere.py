@@ -357,7 +357,7 @@ def noapte(shape):
     if shape == 'landscape':
         shoot((-0.55, -12.4, 2.40), 42, (2.1, 0.3, 2.9), stop=2.8, shift=(0, 0.071))
     else:
-        shoot((2.05, -12.4, 2.40), 53, (2.1, 0.3, 2.9), stop=2.8, shift=(0, 0.255))
+        shoot((2.05, -12.4, 2.40), 53, (2.1, 0.3, 2.9), stop=2.8, shift=(0, 0.175))
     return dict(salon=(WX[0] + WW / 2, 0.0, FL[1] + 0.8), pat=(WX[1] + WW / 2, 0.0, FL[1] + 0.3), masa=(WX[0] + WW / 2, 0.0, FL[0] + 0.7), citit=(WX[1] + WW / 2 - 0.25, 0.0, FL[0] + 0.12))
 
 
