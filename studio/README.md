@@ -18,3 +18,17 @@ Changing branches can remove the Studio code or referenced assets. Stop the serv
 - The initial eight configurations reflect the storefront cards. Options are frozen on first launch. New models use one of the three existing option sets. Images illustrate the original models only.
 - With Studio stopped, copy studio/data/studio.sqlite to back up the catalog. This file is ignored by Git. Restore with the server stopped.
 - For an isolated demo, run `STUDIO_DB=:memory: PORT=4178 node studio/server.mjs` and open http://127.0.0.1:4178. Demo data disappears on exit.
+
+## Materials and cost simulator
+
+Open /costs.html#materials to enter filament spools or /costs.html#simulator for a manual scenario. Material records share the local SQLite file with products. Record net filament mass, price in RON, source, date and VAT basis. Use separate records for new quotes if preserving old prices matters. Archive old records to hide them from new selections. No stock is deducted.
+
+The simulator models one finished unit. Blank means unknown. Enter zero explicitly where applicable. CSV exports are snapshots of inputs and results. Scenarios live only in the open page and are lost on reload. No storefront changes are made.
+
+- Filament = sum of grams used × spool price / net spool grams, including support and purge.
+- Print = (filament + hours × all-inclusive printer rate) / (1 − reject percentage / 100). Each failed attempt consumes a full print. Keep one-off development expenses separate.
+- Production = print + components + assembly minutes × hourly labour / 60 + packaging.
+- Gross margin (%) = 100 × (net revenue − production) / net revenue, undefined at zero revenue.
+- Contribution before advertising = net revenue × (1 − commission percentage / 100) − production − seller shipping. Excludes unallocated overhead and taxes. Use consistent VAT treatment and supply net revenue directly.
+
+Test all Studio modules with `node --test studio/*.test.mjs`.

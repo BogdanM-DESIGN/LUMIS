@@ -46,6 +46,13 @@ export function openStore(file) {
   const db = new DatabaseSync(file);
   db.exec(`
     PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS materials (
+      id INTEGER PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 1,
+      brand TEXT NOT NULL, polymer TEXT NOT NULL, color TEXT NOT NULL,
+      grams INTEGER NOT NULL CHECK(grams>0), bani INTEGER CHECK(bani>=0),
+      source TEXT NOT NULL, quoted TEXT NOT NULL, vat TEXT NOT NULL,
+      archived INTEGER NOT NULL CHECK(archived IN (0,1))
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS definitions (id INTEGER PRIMARY KEY CHECK(id=1), types TEXT NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS products (
       id INTEGER PRIMARY KEY, source TEXT UNIQUE, sku TEXT UNIQUE NOT NULL COLLATE NOCASE,
@@ -136,12 +143,10 @@ export function openStore(file) {
       .all()
       .map((p) => ({
         ...p,
-        variants: variants
-          .all(p.id)
-          .map((v) => ({
-            sku: p.sku + '/' + String(v.number).padStart(2, '0'),
-            options: JSON.parse(v.options),
-          })),
+        variants: variants.all(p.id).map((v) => ({
+          sku: p.sku + '/' + String(v.number).padStart(2, '0'),
+          options: JSON.parse(v.options),
+        })),
       }));
   }
   function save(input) {
@@ -173,5 +178,58 @@ export function openStore(file) {
       return id;
     });
   }
-  return { types, list, save, close: () => db.close() };
+  function materials() {
+    return db
+      .prepare('SELECT * FROM materials ORDER BY archived, brand COLLATE NOCASE, polymer, color')
+      .all();
+  }
+  function saveMaterial(m) {
+    check(m && typeof m === 'object', 'Date invalide.');
+    const { grams, bani, quoted, vat, archived, id, revision } = m;
+    check(Number.isSafeInteger(grams) && grams > 0 && grams <= 1000000, 'Greutate invalidă.');
+    check(
+      bani === null || (Number.isSafeInteger(bani) && bani >= 0 && bani <= 99999999),
+      'Preț invalid.',
+    );
+    check(
+      ['Cu TVA', 'Fără TVA', 'Necunoscut'].includes(vat) && [0, 1].includes(archived),
+      'Date invalide.',
+    );
+    check(
+      quoted === '' ||
+        (typeof quoted === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(quoted) &&
+          Number.isFinite(Date.parse(quoted)) &&
+          new Date(quoted).toISOString().startsWith(quoted)),
+      'Dată invalidă.',
+    );
+    const args = [
+      clean(m.brand, 80, true),
+      clean(m.polymer, 80, true),
+      clean(m.color, 80, true),
+      grams,
+      bani,
+      clean(m.source, 500),
+      quoted,
+      vat,
+      archived,
+    ];
+    if (id === undefined)
+      return db
+        .prepare(
+          'INSERT INTO materials(brand,polymer,color,grams,bani,source,quoted,vat,archived) VALUES(?,?,?,?,?,?,?,?,?)',
+        )
+        .run(...args).lastInsertRowid;
+    check(Number.isSafeInteger(id) && Number.isSafeInteger(revision), 'Identificator invalid.');
+    check(
+      db
+        .prepare(
+          'UPDATE materials SET brand=?,polymer=?,color=?,grams=?,bani=?,source=?,quoted=?,vat=?,archived=?,revision=revision+1 WHERE id=? AND revision=?',
+        )
+        .run(...args, id, revision).changes,
+      'Material modificat între timp. Reîncarcă pagina.',
+    );
+    return id;
+  }
+  return { materials, saveMaterial, types, list, save, close: () => db.close() };
 }

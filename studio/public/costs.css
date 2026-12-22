@@ -1,0 +1,141 @@
+p {
+  color: #736d61;
+  line-height: 1.55;
+  margin: 7px 0 0;
+  font-size: 13px;
+}
+main {
+  padding-bottom: 50px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.stack,
+#list {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.panel,
+article {
+  padding: 24px;
+  background: white;
+  border: 1px solid #e6e2d9;
+  border-radius: 18px;
+  min-width: 0;
+}
+.inputs,
+.line {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+#print {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.line {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+}
+.line p {
+  grid-column: 1/-1;
+}
+input,
+select,
+label {
+  min-width: 0;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+}
+input:invalid:not(:placeholder-shown) {
+  border-color: #b45532;
+}
+aside.panel {
+  background: #f2eee5;
+  position: sticky;
+  top: 14px;
+}
+#total {
+  font-size: clamp(28px, 3vw, 42px);
+  letter-spacing: -0.05em;
+  font-weight: 650;
+  margin: 12px 0 20px;
+  overflow-wrap: anywhere;
+}
+#breakdown .row {
+  padding: 6px 0;
+  font-size: 13px;
+}
+#breakdown b,
+article b {
+  margin: 0;
+  font-size: 14px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+#breakdown .row:nth-child(3),
+#breakdown .row:nth-child(8),
+#breakdown .row:last-child {
+  border-top: 1px solid #d6cebf;
+  font-weight: 700;
+}
+#missing {
+  color: #844d21;
+}
+article {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto auto;
+  align-items: center;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+h3 {
+  margin: 0;
+}
+.empty {
+  text-align: center;
+  padding: 64px 14px;
+}
+.empty a {
+  display: inline-block;
+  margin-top: 24px;
+  color: inherit;
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 100%;
+  }
+  article {
+    grid-template-columns: 1fr 1fr;
+  }
+  aside.panel {
+    position: static;
+  }
+}
+@media (max-width: 600px) {
+  .panel,
+  article {
+    padding: 16px;
+  }
+  .line {
+    grid-template-columns: 1fr 1fr auto;
+  }
+  .line label:first-child {
+    grid-column: 1/-1;
+  }
+  #print {
+    grid-template-columns: 1fr 1fr;
+  }
+  h2 {
+    font-size: 19px;
+  }
+  .toolbar {
+    flex-wrap: nowrap;
+  }
+}

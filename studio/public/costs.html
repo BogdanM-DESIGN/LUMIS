@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ro">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Costuri · LUMIS Studio</title>
+  <link rel="stylesheet" href="/style.css" /><link rel="stylesheet" href="/costs.css" />
+  <header>
+    <div class="wrap row">
+      <strong>LUMIS</strong><span>Studio</span><small id="connection">Conectare…</small>
+    </div>
+  </header>
+  <div class="wrap tabs">
+    <a href="/">Produse</a><a href="#materials">Materiale</a
+    ><a href="#simulator">Simulator costuri</a>
+  </div>
+  <main class="wrap">
+    <section id="materials" hidden>
+      <div class="row heading">
+        <div>
+          <h1>Materiale</h1>
+          <p>Filamente și prețuri de achiziție în lei</p>
+        </div>
+        <button id="add" class="primary" disabled>＋ Adaugă material</button>
+      </div>
+      <div class="row toolbar">
+        <input
+          type="search"
+          id="search"
+          placeholder="Caută în materiale"
+          aria-label="Caută în materiale"
+        /><select id="filter" aria-label="Stare">
+          <option value="0">Active</option>
+          <option value="1">Arhivate</option>
+        </select>
+      </div>
+      <div id="list"></div>
+    </section>
+    <section id="simulator" hidden>
+      <div class="row heading">
+        <div>
+          <h1>Simulator costuri</h1>
+          <p>O singură piesă finită · Toate sumele în lei</p>
+        </div>
+        <button id="export">↓ Exportă CSV</button>
+      </div>
+      <div class="layout">
+        <div class="stack">
+          <section class="panel">
+            <div class="row">
+              <h2>Filament</h2>
+              <button id="more">＋ Filament</button>
+            </div>
+            <div id="lines"></div>
+            <p>Include suporturile și materialul pierdut la schimbarea culorii.</p>
+          </section>
+          <section class="panel">
+            <h2>Imprimare</h2>
+            <div class="inputs" id="print"></div>
+            <p>
+              Tariful orar include energia, amortizarea și întreținerea. Fiecare rebut consumă un
+              print întreg. Costul mediu se împarte la rata de succes.
+            </p>
+          </section>
+          <section class="panel">
+            <h2>Finisare și ambalare</h2>
+            <div class="inputs" id="finish"></div>
+            <p>Include LED-uri, cabluri, șuruburi și balast în componente.</p>
+          </section>
+          <section class="panel">
+            <h2>Vânzare · opțional</h2>
+            <div class="inputs" id="selling"></div>
+            <p>
+              Comisionul se aplică venitului introdus. Folosește aceeași bază TVA pentru toate
+              sumele. Simulatorul nu calculează taxe.
+            </p>
+          </section>
+        </div>
+        <aside class="panel">
+          <div class="row">
+            <h2>Cost pe bucată</h2>
+            <button id="reset">Resetează</button>
+          </div>
+          <div id="total" aria-live="polite"></div>
+          <div id="breakdown"></div>
+          <p id="missing"></p>
+          <p>
+            Lasă gol ce nu cunoști. Introdu 0 doar pentru costuri nule. Simularea se pierde la
+            reîncărcare.
+          </p>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <dialog>
+    <form>
+      <div class="row">
+        <h2>Material nou</h2>
+        <button id="close" type="button" aria-label="Închide">×</button>
+      </div>
+      <div class="fields">
+        <label>Marcă<input name="brand" required maxlength="80" /></label
+        ><label
+          >Tip filament<input name="polymer" placeholder="PLA, PETG…" required maxlength="80"
+        /></label>
+        <label>Culoare / finisaj<input name="color" maxlength="80" required /></label>
+        <label
+          >Masă netă (g)<input name="grams" type="number" min="1" max="1000000" required
+        /></label>
+        <label
+          >Preț rolă (lei)<input type="number" step=".01" min="0" max="999999.99" name="price"
+        /></label>
+        <label
+          >TVA<select name="vat">
+            <option>Necunoscut</option>
+            <option>Cu TVA</option>
+            <option>Fără TVA</option>
+          </select></label
+        >
+        <label>Data prețului<input name="quoted" type="date" /></label>
+        <label
+          >Stare<select name="archived">
+            <option value="0">Activ</option>
+            <option value="1">Arhivat</option>
+          </select></label
+        >
+      </div>
+      <label>Sursă / furnizor<input name="source" maxlength="500" /></label>
+      <p role="alert"></p>
+      <div class="row">
+        <button id="cancel" type="button">Anulează</button
+        ><button class="primary" id="save">Salvează</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="/costs.js"></script>
+</html>
