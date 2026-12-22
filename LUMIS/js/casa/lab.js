@@ -26,7 +26,7 @@ uniform vec3 box, wall, L;        // cut-out: width, height, part below the lamp
 uniform float peak, table, evening;
 const mat3 IN = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
 const mat3 BACK = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
-const vec3 Y = vec3(.2126, .7152, .0722);
+const vec3 Y = vec3(.2126, .7152, .0722), WARM = vec3(1., .67, .37);   // WARM: a 2700 K lamp, as in foto.py
 vec3 film(vec3 x){                // the same curve as developare.py
   x = max(IN * x, 1e-10);
   x = clamp((log2(x) + 12.47393) / 16.5, 0., 1.);
@@ -44,15 +44,15 @@ void main(){
   vec2 q = (m - at) / size; q.y = -q.y;
   float e = texture(lightT, clamp(q + .5, .002, .998)).r; e *= e * peak;
   vec3 dusk = vec3(.055, .090, .190) * evening * (.35 + .75 * smoothstep(-1.9, 1.7, -m.x + m.y * .5));
-  vec3 c = wall * rel * (dusk * 1.5 + L * e * 9.);
+  vec3 c = wall * rel * (dusk * 1.5 + L * WARM * e * 7.);
   float r = length(m - at - vec2(0., table > .5 ? .12 : .085));
-  c += L * (.020 * exp(-r * 5.5) + .055 * exp(-r * 22.));             // glare in the lens
+  c += L * WARM * (.022 * exp(-r * 5.5) + .050 * exp(-r * 20.));             // glare in the lens
   c *= 1. / pow(1. + .30 * dot(p, p), 2.);
   c = film(c);
   vec2 s = vec2((m.x - at.x) / box.x + .5, 1. - (m.y - at.y + box.z) / box.y);
   if (table < .5) s.y = max(s.y, .012);                                // the cord goes on up to the ceiling
   if (s.x > 0. && s.x < 1. && s.y > 0. && s.y < 1.) {
-    vec4 a = texture(sOff, s), b = texture(sOn, s);
+    vec4 a = texture(sOff, s, -.8), b = texture(sOn, s, -.8);
     vec3 d = b.rgb - a.rgb;
     vec3 k = max(a.rgb * (.6 + .4 * evening) + min(d, 0.) * min(L.r, 1.) + max(d, 0.) * L, 0.);
     c = mix(c, min(k, 1.), a.a);

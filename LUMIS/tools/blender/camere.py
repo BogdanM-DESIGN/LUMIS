@@ -113,7 +113,7 @@ def salon(shape):
     D.volumes(cx + 0.36, -0.28, cz, (2, 7, 12), ('#31475A', '#B9AB90', '#6B4A32'), rot=0.05, seed=9)
     model('decor.vase-ceramic', cx - 0.02, -0.22, cz, rot=20, scale=0.72)
     D.twigs(cx - 0.02, -0.22, cz + 0.20, n=5, h=0.50, seed=5, lean=0.42, buds=paint('#CFC3AE', 0.8, 0.5))
-    D.socket_plate(0.02, 0, 0.30, n=2)
+    D.socket_plate(0.02 if shape == 'landscape' else 0.93, 0, 0.30, n=2)
 
     lamp = pendant('twist', tx, ty, 1.365, H)
     if shape == 'landscape':

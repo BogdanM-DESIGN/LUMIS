@@ -137,8 +137,10 @@ def cord():
     F.start(120, 260)
     F.CURRENT.update(lamp=9.0, dusk=16.0)
     F.world('autumn_hockey_2k', 0.42, (0.17, 0.31, 0.80), turn=70)
-    F.soft((1.6, -0.6, 0.4), (0, 0, 0), (0.8, 1.2), 2.2, (0.45, 0.62, 1.0))
-    k = F.soft((0.55, -0.10, 0.05), (0, 0, 0), (0.2, 0.2), 0.55, F.KELVIN, 'lamp')
+    F.soft((1.2, -1.2, 0.4), (0, 0, 0), (0.9, 1.2), 2.2, (0.55, 0.68, 1.0))
+    F.soft((-0.9, -1.4, 0.3), (0, 0, 0), (0.9, 1.2), 0.9, (0.50, 0.66, 1.0))
+    F.soft((0.2, -1.2, 0.2), (0, 0, 0), (0.8, 0.8), 0.5, (1.0, 0.75, 0.5), 'lamp')      # the lit room
+    k = F.soft((-0.50, -0.42, 0.10), (0, 0, 0), (0.24, 0.24), 0.75, F.KELVIN, 'lamp')            # Sfera, to its left
     k.visible_glossy = True
     wood = F.top_wood('floor.oak', size=0.30, sat=1.0, val=0.75, name='bob', rough=0.34)
     D.lathe(D.rounded([(0, -0.052), (0.007, -0.050), (0.0125, -0.040), (0.0135, -0.030), (0.0105, -0.012), (0.005, -0.002), (0.0022, 0), (0, 0)], 2), wood, (0, 0, 0), 64)
@@ -187,6 +189,18 @@ def lab_camera(w, h, down):
     return w, h, down
 
 
+def develop_lamp(k):
+    p = os.path.join(OUT, f'lab-{k}.exr')
+    ev, (la,), al, no, _ = V.read(p)
+    a = np.clip(alpha_of(p), 0, 1)
+    ev, la = V.denoise(ev, al, no), V.denoise(la, al, no)
+    un = lambda x: x / np.maximum(a, 0.05)[..., None]
+    white = (a > 0.95) & (al.mean(-1) > 0.6)                     # the shade: as bright as in the unlit rooms
+    e = 0.095 / float(un(ev)[white].mean())
+    save(V.grade(un(ev) * e, 3, grain=0, flat=True), a, f'lab-{k}-stins', 90)
+    save(V.grade(un(ev) * e * 0.6 + un(la) * 1.4, 3, grain=0, flat=True), a, f'lab-{k}-aprins', 90)
+
+
 def lab():
     os.makedirs(WEB, exist_ok=True)
     meta = {}
@@ -203,13 +217,7 @@ def lab():
         F.shoot((0, -0.30 - d, 0.10), lens, (0, -0.30, 0.10), stop=8, shift=(0, (h / 2 - down - 0.10) / max(w, h)))
         p = os.path.join(OUT, f'lab-{k}.exr')
         shot(p, 128, alpha=True)
-        ev, (la,), al, no, _ = V.read(p)
-        a = np.clip(alpha_of(p), 0, 1)
-        ev, la = V.denoise(ev, al, no), V.denoise(la, al, no)
-        un = lambda x: x / np.maximum(a, 0.05)[..., None]
-        e = 17.0
-        save(V.grade(un(ev) * e, 3, grain=0, flat=True), a, f'lab-{k}-stins', 90)
-        save(V.grade(un(ev) * e * 0.7 + un(la), 3, grain=0, flat=True), a, f'lab-{k}-aprins', 90)
+        develop_lamp(k)
         # 2. its light on a white wall, without the lamp in the way
         F.start(400, 320)
         lab_lamp(k)
@@ -245,7 +253,7 @@ def wall():
     ev, _, al, no, _ = V.read(p)
     x = V.denoise(ev, al, no).mean(-1)
     x = x / cv2.GaussianBlur(x, (0, 0), 160)                      # relief and stains only: the light is added in the page
-    im = np.clip(x * 0.5, 0, 1)
+    im = np.clip((1 + (x - 1) * 0.40) * 0.5, 0, 1)
     cv2.imwrite(os.path.join(WEB, 'lab-perete.webp'), (im * 255 + 0.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 86])
     print('perete', im.std(), flush=True)
 
@@ -256,6 +264,9 @@ if __name__ == '__main__':
         if job == 'leagan':
             for s in SWAY:
                 sway(s, 72)
+        elif job == 'lab-dezvoltare':
+            for k in LAB:
+                develop_lamp(k)
         elif job == 'leagan-dezvoltare':
             for s in SWAY:
                 develop_sway(s)

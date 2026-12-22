@@ -478,7 +478,7 @@ def render(name, shape, size, samples, noise, crop=None):
     for g in CURRENT.get('groups', ()):
         bpy.context.view_layer.lightgroups.add(name=g)
     info = ROOMS[name](shape)
-    sc.cycles.samples, sc.cycles.adaptive_threshold = samples, noise
+    sc.cycles.samples, sc.cycles.adaptive_threshold = samples if shape == 'landscape' else min(samples, 56), noise
     sc.cycles.adaptive_min_samples = min(24, samples)
     r = sc.render
     r.image_settings.media_type = 'MULTI_LAYER_IMAGE'

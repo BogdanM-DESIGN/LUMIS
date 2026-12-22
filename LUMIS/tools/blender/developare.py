@@ -160,5 +160,5 @@ def export(bgr, name, widths):
             continue
         im = bgr if k == w else cv2.resize(bgr, (k, round(h * k / w)), interpolation=cv2.INTER_AREA)
         p = Image.fromarray(im[..., ::-1])
-        p.save(os.path.join(WEB, f'{name}-{k}.avif'), quality=62, speed=5)
-        p.save(os.path.join(WEB, f'{name}-{k}.webp'), quality=82, method=5)
+        p.save(os.path.join(WEB, f'{name}-{k}.avif'), quality=80, speed=5)
+        p.save(os.path.join(WEB, f'{name}-{k}.webp'), quality=88, method=5)
