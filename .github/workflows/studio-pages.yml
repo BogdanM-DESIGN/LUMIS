@@ -1,0 +1,97 @@
+name: Deploy LUMIS Studio
+on:
+  push:
+    branches: [codex/lumis-studio]
+    paths:
+      - 'studio/**'
+      - '.github/pages/**'
+      - '.github/workflows/studio-pages.yml'
+      - 'LUMIS/data/catalog.js'
+      - 'LUMIS/package.json'
+      - 'LUMIS/fonts/**'
+      - 'LUMIS/img/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lumis-studio-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            studio
+            LUMIS/data
+            LUMIS/fonts
+            LUMIS/img
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci && npm test
+        working-directory: studio
+      - name: Build static Studio site
+        working-directory: studio
+        env:
+          SUPABASE_URL: ${{ vars.LUMIS_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.LUMIS_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          npm run build
+          test -s dist/_headers
+          grep -q 'id="signin"' dist/index.html
+          grep -q 'id="signin"' dist/costs.html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-dist
+          path: studio/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/pages
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+        working-directory: .github/pages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: studio-dist
+          path: site
+      - name: Publish to the existing Pages production target
+        working-directory: .github/pages
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.LUMIS_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.LUMIS_PAGES_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Set LUMIS_PAGES_TOKEN in Actions secrets"; exit 1; }
+          ./node_modules/.bin/wrangler pages deploy ../../site --project-name=lumis-studio --branch=main --commit-hash="$GITHUB_SHA" --commit-message="Studio $GITHUB_SHA"
+      - name: Check production HTML and JavaScript
+        run: |
+          base=https://lumis-studio-e80.pages.dev
+          for attempt in {1..18}; do
+            if curl -fsSL --max-time 10 "$base/?v=$GITHUB_SHA" | cmp -s site/index.html - &&
+               curl -fsSL --max-time 10 "$base/cloud.js?v=$GITHUB_SHA" | cmp -s site/cloud.js - ; then
+              echo "[Open LUMIS Studio]($base)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Live files do not match the Studio build"
+          exit 1

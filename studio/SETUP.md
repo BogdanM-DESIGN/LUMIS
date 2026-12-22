@@ -13,26 +13,26 @@ Only the static assets and login screen are public. The app reads and writes dat
 
 The local SQLite database stays separate. Stop edits during transfer and keep a copy of studio/data/studio.sqlite. From the repository root with Node 24, run `node studio/export.mjs` to regenerate the private file `studio/data/import.sql`. Paste it into the SQL Editor once after creating the tables. It contains business records. Do not commit or publish it. Imports preserve IDs, material snapshots and variants. Revisions and activity start afresh. Do not reimport over a live database.
 
-## 3. Cloudflare Pages
+## 3. Automatic deployment to Cloudflare Pages
 
-In Workers & Pages choose Create application, Continue to Pages, Import an existing Git repository. Authorize GitHub for BogdanM-DESIGN/LUMIS only. Create a separate Pages project for Studio.
+The existing Direct Upload project is `lumis-studio` at https://lumis-studio-e80.pages.dev. Keep it in place. GitHub Actions runs [Deploy LUMIS Studio](../.github/workflows/studio-pages.yml) on pushes to `codex/lumis-studio` affecting Studio, its deployment files, or its shared catalog, fonts and images. Changes on other branches do not publish. Cloudflare calls the production target `main`. That label is independent of the GitHub branch.
 
-| Setting | Value |
-|---|---|
-| Production branch | codex/lumis-studio |
-| Framework preset | None |
-| Root directory | studio |
-| Build command | npm run build |
-| Output | dist |
-| NODE_VERSION | 24 |
-| SUPABASE_URL | Project URL from Connect |
-| SUPABASE_PUBLISHABLE_KEY | Public key beginning with sb_publishable_ |
+Configure these under **Settings → Secrets and variables → Actions** in BogdanM-DESIGN/LUMIS.
 
-Use production variables only. Disable preview branch builds under Settings → Builds → Branch control. Restrict changes to the deployment branch to trusted authors. Never put database passwords, service role keys or secret keys into the build. Only deploy the generated dist directory. The build reads the repository's LUMIS fonts, catalog and selected images. It never includes SQLite, import files or the storefront bundle.
+| Kind | Name | Value |
+|---|---|---|
+| Variable | LUMIS_SUPABASE_URL | Supabase project URL |
+| Variable | LUMIS_SUPABASE_PUBLISHABLE_KEY | Public key beginning with sb_publishable_ |
+| Variable | LUMIS_CLOUDFLARE_ACCOUNT_ID | Cloudflare account ID |
+| Secret | LUMIS_PAGES_TOKEN | Cloudflare API token with Account → Cloudflare Pages → Edit for the hosting account only |
 
-Fallback for a local build with the same two public variables exported in your shell:
+The Pages token can edit other Pages projects in that account. Only trusted collaborators should have repository write access. For rotation, replace the secret, verify a deployment, then revoke the old token. Never add a Cloudflare token, Supabase secret key or database password to the repository or to public build variables.
+
+The build runs the Studio tests and produces a one-day static artifact. Only the publish step receives the token. It sends the artifact to Pages using the pinned Wrangler CLI. Check the Actions run and the commit hash under Pages → Deployments. GitHub can retry the failed job after a configuration fix. Re-run only the latest production commit to avoid rolling back newer changes. For an urgent rollback use the previous successful production deployment in Cloudflare. Database schema changes are separate and do not run in this workflow.
+
+Manual fallback with SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY set locally:
 `cd studio && npm ci && npm run build && (cd dist && zip -qr ../studio.zip .)`.
-Use that ZIP in a separate Pages Direct Upload project. Cloudflare does not convert a Direct Upload project to Git integration.
+Upload only the resulting static ZIP to the existing Pages project.
 
 ## 4. Check the deployment
 
