@@ -32,8 +32,8 @@ _dn = None
 def denoise(a, albedo, normal):
     global _dn
     if _dn is None:
-        import export_house
-        _dn = export_house.Denoiser()
+        import curatare
+        _dn = curatare.Denoiser()
     return np.maximum(_dn(np.nan_to_num(a), albedo, normal * 0.5 + 0.5), 0)
 
 

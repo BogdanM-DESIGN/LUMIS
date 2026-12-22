@@ -44,7 +44,7 @@ export const ATELIER = [
 const WIDTHS = [480, 800, 1200];
 const set = (name, state, ext) => WIDTHS.map((w) => `foto/${name}-card-${state}-${w}.${ext} ${w}w`).join(', ');
 export const photoSet = (name, state) => ({ src: `foto/${name}-card-${state}-800.webp`, avif: set(name, state, 'avif'), webp: set(name, state, 'webp') });
-export const thumb = (name) => `foto/${name}-card-aprins-480.webp`;
+export const thumb = (name) => globalThis.LUMIS_FILES?.[`foto/${name}-card-aprins-800.webp`] || `foto/${name}-card-aprins-480.webp`;
 
 export const PRODUCTS = [
   {

@@ -142,10 +142,11 @@ function openDialog(dlg, opener) {
   openers.set(dlg, opener || document.activeElement);
   // the lamp travels from its card into the sheet, where the browser can animate between two views
   const from = opener?.closest?.('.card')?.querySelector('.card-media'), to = $('.viewer', dlg);
-  if (!from || !to || !document.startViewTransition || reduce()) { dlg.showModal(); return; }
+  if (!from || !to || !document.startViewTransition || reduce()) { dlg.showModal(); return null; }
   from.style.viewTransitionName = 'lamp';
   const vt = document.startViewTransition(() => { from.style.viewTransitionName = ''; dlg.showModal(); to.style.viewTransitionName = 'lamp'; });
   vt.finished.finally(() => { to.style.viewTransitionName = ''; });
+  return vt.updateCallbackDone;             // the sheet opens a moment later than this call
 }
 $$('dialog').forEach((dlg) => {
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
@@ -318,7 +319,7 @@ async function openProduct(id, opener, config = null) {
     .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
   photos.show(p.photo, `Randare: ${p.photoAlt}`);
   $('#studioLoading').hidden = false;
-  if (!dlg.open) openDialog(dlg, opener);
+  if (!dlg.open) { await openDialog(dlg, opener); if (session !== productSession) return; }
   else if (opener) openers.set(dlg, opener);
   setHash(linkHash(sel));
   showTab(!config && !photoCanvas);

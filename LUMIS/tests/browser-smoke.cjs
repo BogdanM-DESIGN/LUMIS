@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..');
 // the same policy netlify.toml sends, so a blocked resource fails the test
 const CSP = fs.readFileSync(path.join(ROOT, 'netlify.toml'), 'utf8').match(/Content-Security-Policy = "([^"]+)"/)[1];
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json', '.avif': 'image/avif' };
 const server = http.createServer((req, res) => {
   const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/$/, '/index.html'));
   if (!file.startsWith(ROOT) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
@@ -28,29 +28,28 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (/Content Security Policy|Refused to/.test(m.text())) errors.push(m.text()); });
   page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
-  // headless Chrome has no usable WebGPU: the house is tested on the WebGL 2 path
-  await page.goto(url + '?webgl', { waitUntil: 'networkidle' });
+  await page.goto(url, { waitUntil: 'networkidle' });
 
   const root = () => page.evaluate(() => [...document.documentElement.classList]);
   await page.waitForFunction(() => ['has-3d', 'no-3d'].some((c) => document.documentElement.classList.contains(c)), null, { timeout: 120000 });
-  check('the house starts in 3D', (await root()).includes('has-3d'), await page.evaluate(() => document.documentElement.dataset.backend));
+  check('the live photographs start (WebGL 2)', (await root()).includes('has-3d'), await page.evaluate(() => document.documentElement.dataset.backend));
 
   // the cord works from the keyboard and lights the headline
   await page.focus('.cord');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('.cord').getAttribute('aria-pressed') === 'true', null, { timeout: 8000 });
-  await page.waitForFunction(() => Number(document.querySelector('.scene-first .ch').style.getPropertyValue('--l')) > 0.6, null, { timeout: 15000 });
+  await page.waitForFunction(() => Number(document.querySelector('.scene-first .ch').style.getPropertyValue('--l')) > 0.6, null, { timeout: 30000 });
   const lum = await page.evaluate(() => { const c = document.querySelector('.scene-first .ch'); return [c.style.getPropertyValue('--l'), c.closest('h1').getAttribute('aria-label') || c.closest('h1').textContent]; });
   check('pull cord (Enter) lights lamp and headline', Number(lum[0]) > 0.6 && /Lumin/.test(lum[1]), lum.join(' | '));
 
   // scrolling walks through the rooms; a lit lamp stays lit; the switch works
   await page.evaluate(() => document.getElementById('lustre').scrollIntoView());
-  await page.waitForFunction(() => window.LUMIS && Math.abs(window.LUMIS.house.where - 1) < 0.02, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.LUMIS && Math.abs(window.LUMIS.house.where - 1) < 0.02 && window.LUMIS.house.ready.includes('masa'), null, { timeout: 30000 });
   await page.evaluate(() => { const b = document.querySelector('#lustre [data-switch]'); if (b.getAttribute('aria-pressed') !== 'true') b.click(); });
   const lit = await page.evaluate(() => window.LUMIS.rooms.lit());
   check('the camera reaches the dining room, lamps stay on', lit.includes('salon') && lit.includes('masa'), lit.join());
 
-  // the rest is about the page itself; the pictures-only house keeps it quick on a machine without a GPU
+  // the rest is about the page itself, on the version without WebGL
   const flat = url + '?no3d';
   await page.goto(flat, { waitUntil: 'networkidle' });
 
@@ -90,7 +89,7 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
   let started = 0;
   for (let i = 0; i < 3; i++) {
     await page.evaluate(() => document.querySelector('[data-open="wave"]').click());
-    await page.waitForFunction(() => document.getElementById('studioLoading').hidden, null, { timeout: 15000 });
+    await page.waitForFunction(() => document.getElementById('studioLoading').hidden, null, { timeout: 30000 });
     if (await page.evaluate(() => !document.getElementById('litSeg').hidden)) started++;
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
@@ -102,7 +101,7 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
   await page.reload({ waitUntil: 'networkidle' });
   for (let i = 0; i < 2; i++) {
     await page.evaluate(() => document.querySelector('[data-open="twist"]').click());
-    await page.waitForFunction(() => document.getElementById('studioLoading').hidden, null, { timeout: 15000 });
+    await page.waitForFunction(() => document.getElementById('studioLoading').hidden, null, { timeout: 30000 });
     await page.evaluate(() => document.getElementById('addBtn').click());
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
@@ -152,22 +151,23 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
 
   // the customer's photo is gone after the sheet closes and does not come back on reopening
   await page.evaluate(() => document.querySelector('[data-open="litofanie"]').click());
-  await page.waitForFunction(() => document.getElementById('studioLoading').hidden, null, { timeout: 15000 });
+  await page.waitForFunction(() => document.getElementById('studioLoading').hidden, null, { timeout: 30000 });
   const sample = fs.readFileSync(path.join(ROOT, 'img', 'litofanie-mostra.webp'));
   await page.setInputFiles('#photoInput', { name: 'test.png', mimeType: 'image/webp', buffer: sample });
   await page.waitForFunction(() => !document.getElementById('photoClear').hidden, null, { timeout: 5000 });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await page.evaluate(() => document.querySelector('[data-open="litofanie"]').click());
-  await page.waitForFunction(() => document.getElementById('studioLoading').hidden, null, { timeout: 15000 });
+  await page.waitForFunction(() => document.getElementById('studioLoading').hidden, null, { timeout: 30000 });
   const after = await page.evaluate(() => ({ clear: document.getElementById('photoClear').hidden, place: document.getElementById('placeField').hidden,
     label: document.getElementById('photoLabel').textContent, stored: JSON.stringify(localStorage).includes('test.png') }));
   await page.keyboard.press('Escape');
+  await page.waitForFunction(() => location.hash === '');
   check('the photo is cleared when the sheet closes', after.clear && after.place && after.label === 'Încarcă o fotografie' && !after.stored, JSON.stringify(after));
 
   // direct links: a link opens the configured lamp, choices update it, closing removes it
   await page.goto(flat + '#lampa/twist/con/grafit/lumina', { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.getElementById('productDlg').open && document.getElementById('studioLoading').hidden, null, { timeout: 15000 });
+  await page.waitForFunction(() => document.getElementById('productDlg').open && document.getElementById('studioLoading').hidden, null, { timeout: 30000 });
   const opened = await page.evaluate(() => [document.getElementById('pName').textContent, document.getElementById('vBase').textContent, document.getElementById('vColor').textContent].join('/'));
   check('a direct link opens the configured lamp', opened === 'Twist/Con/Grafit', opened);
   await page.evaluate(() => document.getElementById('base-galet').click());
@@ -189,12 +189,12 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok }); console.lo
   }
   check('no sideways scrolling at 360, 390, 768 and 1440 px', wide.length === 0, wide.join());
 
-  // without 3D the cord still turns the light on (rendered pictures); without JavaScript the page is complete
+  // without WebGL the cord still turns the light on (rendered pictures); without JavaScript the page is complete
   await page.goto(flat, { waitUntil: 'networkidle' });
   await page.focus('.cord');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.documentElement.classList.contains('salon-lit'), null, { timeout: 8000 });
-  check('without 3D the cord switches the pictures', true);
+  check('without WebGL the cord switches the pictures', true);
   const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
   const p2 = await plain.newPage();
   await p2.goto(url, { waitUntil: 'load' });

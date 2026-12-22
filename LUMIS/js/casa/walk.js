@@ -35,6 +35,7 @@ export function initWalk({ house, rooms, reduce, onRoom = () => {}, setStage }) 
   let shown = -1;
   const apply = () => { house.current?.moveTo(cam.u, cam.p); rooms.setWhere(cam.u); };
   function update() {
+    if (!stops.length) return;
     const u = goal(window.scrollY);
     if (reduce) {                       // no flight: fade out, change place, fade in
       const at = Math.round(u);

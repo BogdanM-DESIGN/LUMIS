@@ -26,7 +26,7 @@ import geom  # noqa: E402
 import lustra  # noqa: E402
 import decor as D  # noqa: E402
 from decor import block, lathe, linen, mesh, model, paint, panel, plaster, rounded, scan, tune, wire  # noqa: E402
-import piese  # noqa: E402  (shade_grid, photo_transmission: the CAD shapes as clean grids)
+import abajur  # noqa: E402  (the CAD shapes as clean grids)
 
 OUT = os.path.join(HERE, 'out', 'foto')
 MM = 0.001
@@ -205,10 +205,10 @@ def _light_ring(watts, seen):
 
 
 def shell_grid(kind, table=False, size='m'):
-    """The shade as printed: the outer grid of piese.shade_grid, the inner face one wall behind it (lampa/geom.py,
+    """The shade as printed: the outer grid of abajur.shade_grid, the inner face one wall behind it (lampa/geom.py,
     lampa/lustra.py: 0.9 mm on table lamps; 1.6 mm, thicker at the rims, on pendants). Same u, v layout."""
-    V, F, UV = piese.shade_grid('ribbed' if kind == 'neted' else kind, table=table, size=size)
-    n, nz, ni = piese.SHADE_NTH + 1, piese.SHADE_NZ, piese.SHADE_NI
+    V, F, UV = abajur.shade_grid('ribbed' if kind == 'neted' else kind, table=table, size=size)
+    n, nz, ni = abajur.SHADE_NTH + 1, abajur.SHADE_NZ, abajur.SHADE_NI
     out = V[:n * nz].reshape(nz, n, 3).copy()
     ni2 = nz                                            # the inner face needs the ribs too
     if table:
@@ -242,7 +242,7 @@ def litho_grid():
     import cv2
     Sp, L = geom.SPEC['shade'], geom.SPEC['shade']['shapes']['litho']
     n, nz = 1441, 480
-    t = np.flipud(piese.photo_transmission())                       # row 0 is the bottom
+    t = np.flipud(abajur.photo_transmission())                       # row 0 is the bottom
     val = ((t - 0.04) / 0.96) ** (1 / 1.3)                          # back to the 0..1 map of the print
     val = cv2.resize(val.astype(np.float32), (n - 1, nz), interpolation=cv2.INTER_AREA)
     val = np.roll(val, (n - 1) // 4, axis=1)
@@ -268,7 +268,7 @@ def measure(keys, size=(2048, 1024)):
     of it, less where the light crosses it at a slant. No noise, and the ribs come out by themselves."""
     import cv2
     W, HH = size
-    n, nz = piese.SHADE_NTH + 1, piese.SHADE_NZ
+    n, nz = abajur.SHADE_NTH + 1, abajur.SHADE_NZ
     for key in keys:
         table, litho = not key.startswith('sfera'), key == 'litofanie'
         V, F, UV = shell_grid('neted' if litho else key.split('-')[1], table=table)
@@ -305,7 +305,7 @@ def measure(keys, size=(2048, 1024)):
         im[cut:] = cv2.resize(out.astype(np.float32), (W, HH - cut), interpolation=cv2.INTER_CUBIC)
         im[:cut] = cv2.resize(inn[::-1].astype(np.float32), (W, cut), interpolation=cv2.INTER_CUBIC)
         if litho:                                   # the photo is in the wall: what passes follows the map used for printing
-            t = np.flipud(piese.photo_transmission())
+            t = np.flipud(abajur.photo_transmission())
             im[cut:] *= np.roll(cv2.resize(t, (W, HH - cut), interpolation=cv2.INTER_AREA), W // 4, axis=1)
         np.save(os.path.join(OUT, f'abajur-{key}.npy'), np.repeat(im[..., None], 3, 2).astype(np.float32))
         band = im[HH // 2: HH // 2 + 40]

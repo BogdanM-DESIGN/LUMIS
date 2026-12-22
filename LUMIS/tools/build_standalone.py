@@ -3,8 +3,7 @@
     python3 tools/build_standalone.py [output.html]
 
 Browsers refuse to load separate module files from file://, so every module becomes a data: URL behind an
-import map; images, fonts, the baked light maps and the room geometry are inlined. The house uses its half-size
-maps here to keep the file small. The output is for showing the site, not for hosting: the folder stays the source
+import map; images and fonts are inlined, each photograph in one size. The output is for showing the site, not for hosting: the folder stays the source
 and the hosted version keeps its CSP headers (netlify.toml).
 """
 import base64
@@ -15,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / 'LUMIS-deschide.html'
-MIME = {'.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2',
+MIME = {'.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2',
         '.js': 'text/javascript', '.json': 'application/json'}
 
 
@@ -25,9 +24,9 @@ def data_url(path, text=None):
 
 
 def inline_assets(text):
-    """img/..., scene/... and ../fonts/... references become data: URLs."""
-    text = re.sub(r'(?<![\w/.])((?:img|scene)/[\w.-]+\.(?:webp|png|jpg))', lambda m: data_url(ROOT / m.group(1)), text)
-    text = re.sub(r'url\(\.\./(scene/[\w.-]+\.webp)\)', lambda m: f'url({data_url(ROOT / m.group(1))})', text)
+    """img/..., foto/... and ../fonts/... references become data: URLs."""
+    text = re.sub(r'(?<![\w/.])((?:img|foto)/[\w.-]+\.(?:webp|png|jpg))', lambda m: data_url(ROOT / m.group(1)), text)
+    text = re.sub(r'url\(\.\./(foto/[\w.-]+\.webp)\)', lambda m: f'url({data_url(ROOT / m.group(1))})', text)
     return re.sub(r'url\((?:\.\./)?fonts/([\w.-]+\.woff2)\)', lambda m: f"url({data_url(ROOT / 'fonts' / m.group(1))})", text)
 
 
@@ -54,24 +53,26 @@ for p in modules:
             src = inline_assets(src)
     imports[name[p]] = data_url(p, src)
 
-# files the house fetches while running
-files = {'data/scenes.json': data_url(ROOT / 'data' / 'scenes.json')}
-for p in sorted((ROOT / 'scene').iterdir()):
-    key = f'scene/{p.name}'
-    if p.suffix not in MIME or p.stem.endswith('-s'):
-        continue
-    if p.name.startswith('poster-') and '-landscape-' not in p.name:
-        q = p.with_name(re.sub(r'-(portrait|ultrawide)-', '-landscape-', p.name))
-        files[key] = f'={"scene/" + q.name}'                 # resolved in the page, not stored twice
-        continue
-    half = p.with_name(f'{p.stem}-s{p.suffix}')
-    files[key] = data_url(half if half.exists() else p)
-    if half.exists():
-        files[f'scene/{half.name}'] = f'={key}'
+# files the page fetches while running. One picture size each, WebP, to keep the file small
+files = {}
+KEEP = {'landscape': '1920', 'portrait': '800', 'card': '800'}
+for p in sorted((ROOT / 'foto').iterdir()):
+    key, m = f'foto/{p.name}', re.match(r'(.+)-(landscape|portrait|card)-(stins|aprins)-(\d+)\.(avif|webp)$', p.name)
+    if not m:
+        files[key] = data_url(p)
+    elif m.group(4) == KEEP[m.group(2)] and m.group(5) == 'webp':
+        files[key] = data_url(p)
+    elif m.group(2) != 'card':
+        files[key] = f'=foto/{m.group(1)}-{m.group(2)}-{m.group(3)}-{KEEP[m.group(2)]}.webp'          # resolved in the page, not stored twice
 
 html = (ROOT / 'index.html').read_text(encoding='utf-8')
-css = inline_assets((ROOT / 'css' / 'casa.css').read_text(encoding='utf-8'))
+css = re.sub(r'[^\n]*\.no-js \.scene\[data-room[^\n]*\n', '', (ROOT / 'css' / 'casa.css').read_text(encoding='utf-8'))
+css = inline_assets(css)
 html = re.sub(r'\s*<link rel="preload"[^>]*>', '', html)
+# in one file every picture has one source
+html = re.sub(r'\s*<source\b[^>]*>', '', html)
+html = re.sub(r' (?:srcset|sizes)="[^"]*"', '', html)
+html = re.sub(r'(foto/[\w-]+-(landscape|portrait|card)-(?:stins|aprins))-\d+\.webp', lambda m: f'{m.group(1)}-{KEEP[m.group(2)]}.webp', html)
 html = html.replace('<link rel="stylesheet" href="css/casa.css">', f'<style>\n{css}\n</style>')
 html = html.replace('<script src="js/start.js"></script>', f'<script>{(ROOT / "js" / "start.js").read_text(encoding="utf-8")}</script>')
 scripts = re.findall(r'<script type="module" src="(js/[\w./-]+)"></script>', html)
