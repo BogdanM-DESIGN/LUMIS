@@ -123,7 +123,7 @@ def salon(shape):
     return dict(lamp=lamp['centre'], pivot=lamp['top'], knob=KNOB[shape])
 
 
-@room(dusk=15.0, lamp=6.8, mix=0.85)
+@room(dusk=20.0, lamp=6.8, mix=0.64)
 def masa(shape):
     """A long table in a country kitchen: ochre plaster, mismatched chairs. Lustra Trio."""
     wall = plaster('#80602F', bump=1.1, amount=1.2)
@@ -185,7 +185,7 @@ def masa(shape):
     return dict(lamp=c, pivot=(tx, ty, H))
 
 
-@room(dusk=20.0, lamp=10.0, mix=0.6)
+@room(dusk=22.0, lamp=8.4, mix=0.5)
 def pat(shape):
     """A small bedroom: oxblood plaster, unmade linen bed, an oak bedside table. Twist on its Monolit base."""
     wall = plaster('#5E3833', bump=0.8)
@@ -213,8 +213,8 @@ def pat(shape):
     D.bed_cover(b0 - 0.02, b1 + 0.02, -0.10 - bl, -0.62, 0.53, lin, body, seed=4)
     pil = linen('#DCD5C8', size=0.30)
     for px, r, s in ((-1.30, 0.06, 3), (-0.50, -0.09, 5)):
-        D.pillow(0.70, 0.48, pil, (px, -0.27, 0.685), (math.radians(44), 0, r), seed=s)
-    D.pillow(0.52, 0.40, linen('#7D5140', size=0.30), (-0.44, -0.47, 0.70), (math.radians(33), math.radians(4), -0.16), seed=8)
+        D.pillow(0.70, 0.48, pil, (px, -0.27, 0.685), (math.radians(44), 0, r), seed=s, on=0.52)
+    D.pillow(0.52, 0.40, linen('#7D5140', size=0.30), (-0.44, -0.47, 0.70), (math.radians(33), math.radians(4), -0.16), seed=8, on=0.52)
 
     # bedside table
     nx, ny = 0.42, -0.34
@@ -238,7 +238,7 @@ def pat(shape):
     return dict(lamp=lamp['centre'])
 
 
-@room(dusk=20.0, lamp=17.0, mix=0.7)
+@room(dusk=20.0, lamp=17.0, mix=0.7, calm=0.62)
 def citit(shape):
     """A reading corner: ink-blue plaster, an old upholstered chair with a wool throw, books. Litofanie on Galet."""
     wall = plaster('#2F4A6B', bump=0.8)
@@ -408,7 +408,7 @@ def c_sfera_ribbed(shape):
     return card_pendant('ribbed', 1.44)
 
 
-@room(dusk=25.0, lamp=8.0, mix=0.45)
+@room(dusk=25.0, lamp=8.0, mix=0.45, calm=0.62)
 def c_sfera_wave(shape):
     corner('#2F4A6B', side='right')
     model('shelf.steel-modern', 1.62, -0.37, -0.62, rot=180, look=tune(sat=0.9, val=0.8))
@@ -479,7 +479,7 @@ def c_wave(shape):
     return dict(lamp=l['centre'])
 
 
-@room(dusk=25.0, lamp=9.5, mix=0.45)
+@room(dusk=25.0, lamp=9.5, mix=0.45, calm=0.62)
 def c_litofanie(shape):
     corner('#2F4A6B')
     w = top_wood('floor.oak', size=1.0, sat=0.85, val=0.50, name='c-lito')

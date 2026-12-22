@@ -699,7 +699,7 @@ def pear_skin():
     return once('para', make)
 
 
-def pillow(w, d, m, loc, rot=(0, 0, 0), puff=0.42, seed=0, frames=34):
+def pillow(w, d, m, loc, rot=(0, 0, 0), puff=0.42, seed=0, frames=34, on=None):
     """A real pillow case blown up and left to crease along its seams."""
     n, k = 40, int(40 * d / w)
     V, UV, F = [], [], []
@@ -736,6 +736,9 @@ def pillow(w, d, m, loc, rot=(0, 0, 0), puff=0.42, seed=0, frames=34):
     x = ob.modifiers.new('s', 'SUBSURF'); x.levels = x.render_levels = 1
     apply(ob); ob.data.shade_smooth()
     ob.location, ob.rotation_euler = loc, rot
+    if on is not None:                                # its lowest edge sinks a little into what it stands on
+        bpy.context.view_layer.update()
+        ob.location.z += on - 0.012 - min((ob.matrix_world @ v.co).z for v in ob.data.vertices)
     return ob
 
 

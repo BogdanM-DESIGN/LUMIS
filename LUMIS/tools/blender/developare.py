@@ -103,6 +103,8 @@ def develop(name, shape, look, web=False):
     ev, lamps = denoise(ev, al, no), [denoise(x, al, no) for x in lamps]
     lamp = sum(lamps)
     a, b = look.get('dusk', 1.0), look.get('lamp', 1.0)
+    if 'calm' in look:                      # blue paint under blue light: less of it, as film would see it
+        ev = ev * look['calm'] + (ev @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None] * (1 - look['calm'])
     pct = lambda x: [round(float(np.percentile(x.mean(-1), q)), 4) for q in (10, 50, 90, 99)]
     print(f'  {name} {shape}: evening {pct(ev * a)}  lamp {pct(lamp * b)}')
     off, on = grade(ev * a, 1), grade(ev * a * look.get('mix', 1.0) + lamp * b, 1)
