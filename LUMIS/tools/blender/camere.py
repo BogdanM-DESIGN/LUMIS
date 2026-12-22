@@ -11,6 +11,10 @@ def room(**look):
     return wrap
 
 
+# where the ceiling pull cord hangs in the first room (its wooden knob); drawn over the picture so it can be pulled
+KNOB = {'landscape': (0.585, -1.40, 1.34), 'portrait': (0.655, -1.40, 1.36)}
+
+
 def table_round(x, y, r, h, m, legs=4, leg_r=0.021, splay=0.10):
     """A solid-wood table: a top with a worn, rounded edge on four turned legs."""
     t = 0.030
@@ -71,11 +75,12 @@ def salon(shape):
     wall = plaster('#36554A', bump=1.2, amount=1.3)
     white = paint('#DDD6C8', 0.42, 0.25)
     H = 2.72
+    low = paint('#5E6A62', 0.5, 0.25)
     wx0, wx1, wz0, wz1 = 1.27, 2.37, 0.88, 2.28
     shell(-3.2, 2.75, -5.6, 0, H, wall, scan('acg:WoodFloor041', 1.9, rough=0.40), paint('#D9D3C7', 0.85, 0.3), [(wx0, wx1, wz0, wz1)])
     reveal(wx0, wx1, wz0, wz1, 0, 0.24, paint('#D3CCBE', 0.7, 0.3), sill=white)
     casement(wx0, wx1, wz0, wz1, 0.17, white)
-    skirting((-3.2, 0), (2.75, 0), white)
+    skirting((-3.2, 0), (2.75, 0), low)
     world('autumn_hockey_2k', 0.42, (0.17, 0.31, 0.80), turn=70)
     portal((wx0 + wx1) / 2, 0.30, (wz0 + wz1) / 2, wx1 - wx0, wz1 - wz0)
     soft((-3.0, -4.6, 1.7), (0.2, 0, 1.1), (1.4, 1.6), 9.0, (0.30, 0.50, 1.0))       # the window of the room behind the camera
@@ -114,14 +119,14 @@ def salon(shape):
     if shape == 'landscape':
         shoot((0.10, -3.60, 1.24), 40, lamp['centre'], stop=4.0, shift=(0, -0.055))
     else:
-        shoot((0.34, -4.30, 1.30), 50, lamp['centre'], stop=4.0, shift=(0, 0.0))
-    return dict(lamp=lamp['centre'], pivot=lamp['top'])
+        shoot((0.34, -4.30, 1.30), 50, lamp['centre'], stop=4.0, shift=(0, -0.075))
+    return dict(lamp=lamp['centre'], pivot=lamp['top'], knob=KNOB[shape])
 
 
-@room(dusk=13.0, lamp=8.0, mix=0.85)
+@room(dusk=15.0, lamp=6.8, mix=0.85)
 def masa(shape):
     """A long table in a country kitchen: ochre plaster, mismatched chairs. Lustra Trio."""
-    wall = plaster('#9C7A43', bump=0.9)
+    wall = plaster('#80602F', bump=1.1, amount=1.2)
     white = paint('#D8CFBE', 0.45, 0.3)
     H = 2.85
     wz0, wz1 = 0.95, 2.35
@@ -132,7 +137,7 @@ def masa(shape):
     panel((3.2, -6.0, 0), (-6.2, 0, 0), (0, 0, H), paint('#CFC8BB', 0.9))
     panel((-3.0, -6.0, 0), (6.2, 0, 0), (0, 6.0, 0), scan('floor.oak-herringbone', 1.6, rough=0.42, val=0.7))
     panel((-3.0, 0, H), (6.2, 0, 0), (0, -6.0, 0), paint('#DDD6C8', 0.88, 0.3))
-    skirting((-3.0, 0), (3.2, 0), white)
+    skirting((-3.0, 0), (3.2, 0), paint('#8A7044', 0.5, 0.3))
     world('autumn_hockey_2k', 0.80, (0.17, 0.31, 0.80), turn=200)
     portal(-3.05, -1.7, (wz0 + wz1) / 2, wz1 - wz0, 1.4, axis='x')
     soft((2.4, -5.4, 1.9), (0.2, 0, 1.0), (1.5, 1.6), 7.0, (0.30, 0.50, 1.0))
@@ -160,7 +165,7 @@ def masa(shape):
         D.pear(bx + px, by + py, th + pz + 0.012, sk, tilt=t, rot=r, s=0.93, rest=False)
     for i, (px, py) in enumerate(((tx + 0.55, ty - 0.20), (tx + 0.55, ty - 0.20))):
         lathe(rounded([(0, 0.003), (0.07, 0.002), (0.088, 0.006), (0.125, 0.017), (0.1262, 0.0185), (0.124, 0.0186), (0.086, 0.0085), (0, 0.0065)], 2), cer, (px + 0.004 * i, py - 0.003 * i, th + 0.0075 * i), 128)
-    D.tumbler(tx + 0.36, ty - 0.04, th, 0.55); D.tumbler(tx + 0.74, ty + 0.06, th, 0.0)
+    D.cup(tx + 0.33, ty - 0.10, th, cer, rot=150)
     D.volumes(tx - 0.62, ty - 0.10, th, (3, 11), ('#4C5A46', '#B9AB90'), rot=0.25, seed=2)
     model('decor.vase-ceramic', tx + 0.86, ty + 0.20, th, rot=70, scale=0.62)
     D.twigs(tx + 0.86, ty + 0.20, th + 0.18, n=6, h=0.52, seed=12, lean=0.40, buds=paint('#8A5B3A', 0.8, 0.5))
@@ -200,7 +205,7 @@ def pat(shape):
     # the bed
     b0, b1, bl = -1.72, -0.06, 2.05
     head = linen('#8A7A66', size=0.36)
-    o = block((b1 - b0 + 0.06, 0.09, 1.02), ((b0 + b1) / 2, -0.047, 0.51), head, 0.03, segs=6)
+    o = block((b1 - b0 + 0.06, 0.09, 0.84), ((b0 + b1) / 2, -0.047, 0.42), head, 0.03, segs=6)
     block((b1 - b0, bl, 0.24), ((b0 + b1) / 2, -0.10 - bl / 2, 0.18), head, 0.02)
     mat_ = linen('#D8D0C2', size=0.30)
     body = block((b1 - b0 - 0.02, bl - 0.02, 0.22), ((b0 + b1) / 2, -0.10 - bl / 2, 0.41), mat_, 0.05, segs=6, name='saltea')
@@ -208,8 +213,8 @@ def pat(shape):
     D.bed_cover(b0 - 0.02, b1 + 0.02, -0.10 - bl, -0.62, 0.53, lin, body, seed=4)
     pil = linen('#DCD5C8', size=0.30)
     for px, r, s in ((-1.30, 0.06, 3), (-0.50, -0.09, 5)):
-        D.pillow(0.70, 0.48, pil, (px, -0.22, 0.735), (math.radians(63), 0, r), seed=s)
-    D.pillow(0.52, 0.40, linen('#7D5140', size=0.30), (-0.42, -0.40, 0.70), (math.radians(52), math.radians(4), -0.16), seed=8)
+        D.pillow(0.70, 0.48, pil, (px, -0.27, 0.685), (math.radians(44), 0, r), seed=s)
+    D.pillow(0.52, 0.40, linen('#7D5140', size=0.30), (-0.44, -0.47, 0.70), (math.radians(33), math.radians(4), -0.16), seed=8)
 
     # bedside table
     nx, ny = 0.42, -0.34
@@ -217,7 +222,7 @@ def pat(shape):
     th = 0.548
     lamp = table_lamp('twist', 'monolit', nx + 0.05, ny + 0.03, th, '#222120', 'lumina', face=60)
     D.volumes(nx - 0.17, ny - 0.02, th, (6, 13), ('#31475A', '#C9BFA9'), rot=1.35, seed=3)
-    D.tumbler(nx + 0.19, ny - 0.13, th, 0.62)
+    D.cup(nx + 0.20, ny - 0.10, th, paint('#B9AE9C', 0.34, 0.12, coat=0.3), rot=-40, saucer=False)
     D.volumes(nx - 0.02, ny, 0.245, (1, 5, 8), ('#5C2F2A', '#B9AB90', '#4C5A46'), rot=0.1, seed=6)
     # the cable goes over the back edge, down to the socket
     D.socket_plate(0.86, 0, 0.32)
@@ -349,7 +354,7 @@ def noapte(shape):
     if shape == 'landscape':
         shoot((-0.55, -12.4, 2.40), 42, (2.1, 0.3, 2.9), stop=2.8, shift=(0, 0.071))
     else:
-        shoot((2.05, -12.4, 2.40), 55, (2.1, 0.3, 2.9), stop=2.8, shift=(0, 0.175))
+        shoot((2.05, -12.4, 2.40), 55, (2.1, 0.3, 2.9), stop=2.8, shift=(0, 0.235))
     return dict(salon=(WX[0] + WW / 2, 0.6, FL[1] + 0.8), pat=(WX[1] + WW / 2, 0.6, FL[1] + 0.3), masa=(WX[0] + WW / 2, 0.6, FL[0] + 0.7), citit=(WX[1] + WW / 2, 0.6, FL[0] + 0.3))
 
 
@@ -382,7 +387,7 @@ def card_pendant(kind, z=1.42):
     return dict(lamp=c['centre'])
 
 
-@room(dusk=17.0, lamp=8.0, mix=0.7)
+@room(dusk=25.0, lamp=8.0, mix=0.45)
 def c_sfera_twist(shape):
     corner('#36554A', side='right')
     rail = paint('#7C6440', 0.35, 0.05, metal=1.0)
@@ -393,7 +398,7 @@ def c_sfera_twist(shape):
     return card_pendant('twist')
 
 
-@room(dusk=17.0, lamp=8.0, mix=0.7)
+@room(dusk=25.0, lamp=8.0, mix=0.45)
 def c_sfera_ribbed(shape):
     corner('#7A5648')
     D.framed('art.frame-landscape', -0.62, -0.02, 1.52, 0.60, 0.345, 'winter_lake_01_2k', (0.50, 0.66, 0.44, 0.64))
@@ -403,7 +408,7 @@ def c_sfera_ribbed(shape):
     return card_pendant('ribbed', 1.44)
 
 
-@room(dusk=17.0, lamp=8.0, mix=0.7)
+@room(dusk=25.0, lamp=8.0, mix=0.45)
 def c_sfera_wave(shape):
     corner('#2F4A6B', side='right')
     model('shelf.steel-modern', 1.62, -0.37, -0.62, rot=180, look=tune(sat=0.9, val=0.8))
@@ -413,7 +418,7 @@ def c_sfera_wave(shape):
     return card_pendant('wave')
 
 
-@room(dusk=15.0, lamp=7.5, mix=0.7)
+@room(dusk=20.0, lamp=7.5, mix=0.5)
 def c_trio(shape):
     H = corner('#A09078')
     tx, ty, th = 0.0, -0.95, 0.752
@@ -437,7 +442,7 @@ def card_table(kind, base, colour, ring, x, y, z, eye=(0.0, 0.17), lens=62, dist
     return lamp
 
 
-@room(dusk=17.0, lamp=5.5, mix=0.65)
+@room(dusk=25.0, lamp=5.5, mix=0.45)
 def c_twist(shape):
     corner('#8A6A3C')
     w = top_wood('floor.oak', size=1.0, sat=0.85, val=0.42, name='c-twist')
@@ -449,7 +454,7 @@ def c_twist(shape):
     return dict(lamp=l['centre'])
 
 
-@room(dusk=17.0, lamp=5.5, mix=0.65)
+@room(dusk=25.0, lamp=5.5, mix=0.45)
 def c_ribbed(shape):
     corner('#36554A', side='right')
     stone = scan('wall.stone', 1.1, rough=0.22, bump=0.2, val=0.62)
@@ -461,7 +466,7 @@ def c_ribbed(shape):
     return dict(lamp=l['centre'])
 
 
-@room(dusk=17.0, lamp=5.5, mix=0.65)
+@room(dusk=25.0, lamp=5.5, mix=0.45)
 def c_wave(shape):
     corner('#6B4038')
     w = top_wood('wall.walnut', size=0.9, sat=0.9, val=0.36, name='c-wave')
@@ -474,7 +479,7 @@ def c_wave(shape):
     return dict(lamp=l['centre'])
 
 
-@room(dusk=17.0, lamp=9.5, mix=0.65)
+@room(dusk=25.0, lamp=9.5, mix=0.45)
 def c_litofanie(shape):
     corner('#2F4A6B')
     w = top_wood('floor.oak', size=1.0, sat=0.85, val=0.50, name='c-lito')

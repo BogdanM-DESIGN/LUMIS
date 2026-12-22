@@ -39,12 +39,12 @@ export const ATELIER = [
   { title: 'Forme de schimbat', text: 'Abajurul și soclul se separă printr-o răsucire scurtă. Îmbinarea este proiectată să permită schimbarea formei.', photo: null }
 ];
 
-// Catalogue pictures: the same frame with the lamp on and off (renders, tools/blender/catalog.py).
-const img = (on480, on960, off480, off960) => ({
-  thumb: on480,
-  night: { src: on960, srcset: `${on480} 480w, ${on960} 960w` },
-  day: { src: off960, srcset: `${off480} 480w, ${off960} 960w` }
-});
+// Catalogue photographs (rendered, tools/blender/foto.py): the same frame with the lamp off ("stins") and on
+// ("aprins"), in the configuration the product sheet opens with. Widths in pixels, AVIF with WebP as a fallback.
+const WIDTHS = [480, 800, 1200];
+const set = (name, state, ext) => WIDTHS.map((w) => `foto/${name}-card-${state}-${w}.${ext} ${w}w`).join(', ');
+export const photoSet = (name, state) => ({ src: `foto/${name}-card-${state}-800.webp`, avif: set(name, state, 'avif'), webp: set(name, state, 'webp') });
+export const thumb = (name) => `foto/${name}-card-aprins-480.webp`;
 
 export const PRODUCTS = [
   {
@@ -55,7 +55,7 @@ export const PRODUCTS = [
     on: 'Fotografia apare în lumină caldă, cu umbrele și detaliile ei.',
     use: 'Pentru cei dragi: copiii, părinții, bunicii, animalul tău de companie sau o zi pe care vrei s-o păstrezi aproape.',
     photoAlt: 'Lampă Litofanie pe soclu Galet alb cu inel champagne, cu fotografia unei pisici în abajur',
-    defaults: { base: 'galet', color: 'alb', ring: 'champagne' }, images: img('img/c-litofanie-on-480.webp', 'img/c-litofanie-on-960.webp', 'img/c-litofanie-off-480.webp', 'img/c-litofanie-off-960.webp')
+    defaults: { base: 'galet', color: 'alb', ring: 'champagne' }, photo: 'c_litofanie'
   },
   {
     id: 'wave', name: 'Wave', shade: 'wave', price: null,
@@ -65,7 +65,7 @@ export const PRODUCTS = [
     on: 'Crestele și adânciturile apar în tonuri diferite de lumină.',
     use: 'Pe noptieră sau pe o comodă, unde vrei o formă liniștită.',
     photoAlt: 'Lampă Wave pe soclu Galet alb cu inel champagne',
-    defaults: { base: 'galet', color: 'alb', ring: 'champagne' }, images: img('img/c-wave-on-480.webp', 'img/c-wave-on-960.webp', 'img/c-wave-off-480.webp', 'img/c-wave-off-960.webp')
+    defaults: { base: 'galet', color: 'alb', ring: 'champagne' }, photo: 'c_wave'
   },
   {
     id: 'twist', name: 'Twist', shade: 'twist', price: null,
@@ -75,7 +75,7 @@ export const PRODUCTS = [
     on: 'Spirala rămâne vizibilă ca un șir de benzi luminoase.',
     use: 'Pe un birou sau pe un raft, lângă obiecte cu linii drepte.',
     photoAlt: 'Lampă Twist pe soclu Monolit negru cu linie de lumină',
-    defaults: { base: 'monolit', color: 'negru', ring: 'lumina' }, images: img('img/c-twist-on-480.webp', 'img/c-twist-on-960.webp', 'img/c-twist-off-480.webp', 'img/c-twist-off-960.webp')
+    defaults: { base: 'monolit', color: 'negru', ring: 'lumina' }, photo: 'c_twist'
   },
   {
     id: 'ribbed', name: 'Ribbed', shade: 'ribbed', price: null,
@@ -85,7 +85,7 @@ export const PRODUCTS = [
     on: 'Lumina se așază în dungi verticale, mai calme decât la Twist.',
     use: 'Într-un living sau pe o consolă, unde vrei un obiect de privit.',
     photoAlt: 'Lampă Ribbed pe soclu Monolit negru cu linie de lumină',
-    defaults: { base: 'monolit', color: 'negru', ring: 'lumina' }, images: img('img/c-ribbed-on-480.webp', 'img/c-ribbed-on-960.webp', 'img/c-ribbed-off-480.webp', 'img/c-ribbed-off-960.webp')
+    defaults: { base: 'monolit', color: 'negru', ring: 'lumina' }, photo: 'c_ribbed'
   }
 ];
 
@@ -93,13 +93,7 @@ export const byId = (list, id) => list.find((x) => x.id === id);
 
 // Pendants (lustre): sphere shades hung from a ready-made, CE-marked E27 cord set. Shapes in lampa/lustra.py.
 // Prices are not set yet: `price: null` shows "Preț la lansare".
-// Written out in full (no templates) so tools/build_standalone.py can find and inline every image.
-export const PENDANT_IMAGES = {
-  trio: { thumb: 'img/c-trio-on-480.webp', off: { src: 'img/c-trio-off-960.webp', srcset: 'img/c-trio-off-480.webp 480w, img/c-trio-off-960.webp 960w' }, on: { src: 'img/c-trio-on-960.webp', srcset: 'img/c-trio-on-480.webp 480w, img/c-trio-on-960.webp 960w' } },
-  twist: { thumb: 'img/c-sfera-twist-on-480.webp', off: { src: 'img/c-sfera-twist-off-960.webp', srcset: 'img/c-sfera-twist-off-480.webp 480w, img/c-sfera-twist-off-960.webp 960w' }, on: { src: 'img/c-sfera-twist-on-960.webp', srcset: 'img/c-sfera-twist-on-480.webp 480w, img/c-sfera-twist-on-960.webp 960w' } },
-  ribbed: { thumb: 'img/c-sfera-ribbed-on-480.webp', off: { src: 'img/c-sfera-ribbed-off-960.webp', srcset: 'img/c-sfera-ribbed-off-480.webp 480w, img/c-sfera-ribbed-off-960.webp 960w' }, on: { src: 'img/c-sfera-ribbed-on-960.webp', srcset: 'img/c-sfera-ribbed-on-480.webp 480w, img/c-sfera-ribbed-on-960.webp 960w' } },
-  wave: { thumb: 'img/c-sfera-wave-on-480.webp', off: { src: 'img/c-sfera-wave-off-960.webp', srcset: 'img/c-sfera-wave-off-480.webp 480w, img/c-sfera-wave-off-960.webp 960w' }, on: { src: 'img/c-sfera-wave-on-960.webp', srcset: 'img/c-sfera-wave-on-480.webp 480w, img/c-sfera-wave-on-960.webp 960w' } }
-};
+export const PENDANT_PHOTOS = { trio: 'c_trio', twist: 'c_sfera_twist', ribbed: 'c_sfera_ribbed', wave: 'c_sfera_wave' };
 
 export const SHADES = [
   { id: 'twist', name: 'Twist', note: '22 de nervuri ascuțite, în spirală.' },
@@ -157,22 +151,22 @@ export const PENDANTS = [
 
 // The cards on the page, in order: a pendant with a preset, or a table lamp from PRODUCTS.
 export const CARDS = [
-  { kind: 'pendant', product: 'trio', shades: ['ribbed', 'twist', 'wave'], name: 'Trio', sub: 'Lustră cu trei sfere', rooms: ['dining', 'living'], alt: 'lustra Trio, cu sferele Ribbed, Twist și Wave în fața unui perete ocru',
-    off: { src: 'img/c-trio-off-960.webp', srcset: 'img/c-trio-off-480.webp 480w, img/c-trio-off-960.webp 960w' }, on: { src: 'img/c-trio-on-960.webp', srcset: 'img/c-trio-on-480.webp 480w, img/c-trio-on-960.webp 960w' } },
-  { kind: 'pendant', product: 'sfera', shades: ['twist'], name: 'Sfera Twist', sub: 'Lustră, nervuri în spirală', rooms: ['living'], alt: 'lustra Sfera Twist în fața unui perete verde',
-    off: { src: 'img/c-sfera-twist-off-960.webp', srcset: 'img/c-sfera-twist-off-480.webp 480w, img/c-sfera-twist-off-960.webp 960w' }, on: { src: 'img/c-sfera-twist-on-960.webp', srcset: 'img/c-sfera-twist-on-480.webp 480w, img/c-sfera-twist-on-960.webp 960w' } },
-  { kind: 'lamp', product: 'litofanie', name: 'Litofanie', sub: 'Lampă de masă cu fotografia ta', rooms: ['dormitor', 'living'], alt: 'lampa Litofanie pe un soclu champagne, cu poza unei pisici în abajur',
-    off: { src: 'img/c-litofanie-off-960.webp', srcset: 'img/c-litofanie-off-480.webp 480w, img/c-litofanie-off-960.webp 960w' }, on: { src: 'img/c-litofanie-on-960.webp', srcset: 'img/c-litofanie-on-480.webp 480w, img/c-litofanie-on-960.webp 960w' } },
-  { kind: 'pendant', product: 'sfera', shades: ['ribbed'], name: 'Sfera Ribbed', sub: 'Lustră, nervuri verticale', rooms: ['dining'], alt: 'lustra Sfera Ribbed în fața unui perete roșu închis',
-    off: { src: 'img/c-sfera-ribbed-off-960.webp', srcset: 'img/c-sfera-ribbed-off-480.webp 480w, img/c-sfera-ribbed-off-960.webp 960w' }, on: { src: 'img/c-sfera-ribbed-on-960.webp', srcset: 'img/c-sfera-ribbed-on-480.webp 480w, img/c-sfera-ribbed-on-960.webp 960w' } },
-  { kind: 'lamp', product: 'twist', name: 'Twist', sub: 'Lampă de masă', rooms: ['dormitor'], alt: 'lampa de masă Twist pe un soclu grafit',
-    off: { src: 'img/c-twist-off-960.webp', srcset: 'img/c-twist-off-480.webp 480w, img/c-twist-off-960.webp 960w' }, on: { src: 'img/c-twist-on-960.webp', srcset: 'img/c-twist-on-480.webp 480w, img/c-twist-on-960.webp 960w' } },
-  { kind: 'pendant', product: 'sfera', shades: ['wave'], name: 'Sfera Wave', sub: 'Lustră, nervuri unduite', rooms: ['living'], alt: 'lustra Sfera Wave în fața unui perete albastru',
-    off: { src: 'img/c-sfera-wave-off-960.webp', srcset: 'img/c-sfera-wave-off-480.webp 480w, img/c-sfera-wave-off-960.webp 960w' }, on: { src: 'img/c-sfera-wave-on-960.webp', srcset: 'img/c-sfera-wave-on-480.webp 480w, img/c-sfera-wave-on-960.webp 960w' } },
-  { kind: 'lamp', product: 'ribbed', name: 'Ribbed', sub: 'Lampă de masă', rooms: ['living'], alt: 'lampa de masă Ribbed pe un soclu champagne',
-    off: { src: 'img/c-ribbed-off-960.webp', srcset: 'img/c-ribbed-off-480.webp 480w, img/c-ribbed-off-960.webp 960w' }, on: { src: 'img/c-ribbed-on-960.webp', srcset: 'img/c-ribbed-on-480.webp 480w, img/c-ribbed-on-960.webp 960w' } },
-  { kind: 'lamp', product: 'wave', name: 'Wave', sub: 'Lampă de masă', rooms: ['dormitor', 'living'], alt: 'lampa de masă Wave pe un soclu negru',
-    off: { src: 'img/c-wave-off-960.webp', srcset: 'img/c-wave-off-480.webp 480w, img/c-wave-off-960.webp 960w' }, on: { src: 'img/c-wave-on-960.webp', srcset: 'img/c-wave-on-480.webp 480w, img/c-wave-on-960.webp 960w' } }
+  { kind: 'pendant', product: 'trio', shades: ['ribbed', 'twist', 'wave'], name: 'Trio', sub: 'Lustră cu trei sfere', rooms: ['dining', 'living'], photo: 'c_trio',
+    alt: 'lustra Trio deasupra unei mese rotunde de stejar, cu un bol de pere și o ceașcă' },
+  { kind: 'pendant', product: 'sfera', shades: ['twist'], name: 'Sfera Twist', sub: 'Lustră, nervuri în spirală', rooms: ['living'], photo: 'c_sfera_twist',
+    alt: 'lustra Sfera Twist lângă un perete verde închis, deasupra unei comode cu o vază' },
+  { kind: 'lamp', product: 'litofanie', name: 'Litofanie', sub: 'Lampă de masă cu fotografia ta', rooms: ['dormitor', 'living'], photo: 'c_litofanie',
+    alt: 'lampa Litofanie pe un raft de stejar, lângă cărți și o plantă, cu poza unei pisici în abajur' },
+  { kind: 'pendant', product: 'sfera', shades: ['ribbed'], name: 'Sfera Ribbed', sub: 'Lustră, nervuri verticale', rooms: ['dining'], photo: 'c_sfera_ribbed',
+    alt: 'lustra Sfera Ribbed în fața unui perete cărămiziu, cu un raft de cărți și o fotografie înrămată' },
+  { kind: 'lamp', product: 'twist', name: 'Twist', sub: 'Lampă de masă', rooms: ['dormitor'], photo: 'c_twist',
+    alt: 'lampa de masă Twist pe soclu negru, pe un raft de lemn, între o pară și câteva cărți' },
+  { kind: 'pendant', product: 'sfera', shades: ['wave'], name: 'Sfera Wave', sub: 'Lustră, nervuri unduite', rooms: ['living'], photo: 'c_sfera_wave',
+    alt: 'lustra Sfera Wave în fața unui perete albastru, lângă o etajeră cu plante' },
+  { kind: 'lamp', product: 'ribbed', name: 'Ribbed', sub: 'Lampă de masă', rooms: ['living'], photo: 'c_ribbed',
+    alt: 'lampa de masă Ribbed pe soclu negru, pe o consolă de marmură, între o vază de alamă și o ceașcă' },
+  { kind: 'lamp', product: 'wave', name: 'Wave', sub: 'Lampă de masă', rooms: ['dormitor', 'living'], photo: 'c_wave',
+    alt: 'lampa de masă Wave pe soclu alb, lângă o vază cu ramuri și două cărți' }
 ];
 
 export const PENDANT_SPECS = [

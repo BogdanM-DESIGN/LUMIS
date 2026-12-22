@@ -1,5 +1,6 @@
-import { PRODUCTS, BASES, COLORS, RINGS, SPECS, ATELIER, MAX_QTY, CURRENCY, PENDANTS, SHADES, COLLARS, PENDANT_IMAGES, byId } from '../data/catalog.js';
+import { PRODUCTS, BASES, COLORS, RINGS, SPECS, ATELIER, MAX_QTY, CURRENCY, PENDANTS, SHADES, COLLARS, PENDANT_PHOTOS, thumb, byId } from '../data/catalog.js';
 import { gsap, Flip } from '../vendor/motion.min.js';
+import { photoView } from './photo-view.js';
 import { cardsHtml, esc, priceText } from './cards.js';
 import { tableScale } from './scale.js';
 import { initPendants } from './lustra.js';
@@ -171,6 +172,7 @@ $('#specs').innerHTML = SPECS.map(([t, d]) => `<details><summary>${t}</summary><
 const placeBase = attachDrop($('#optBase'), () => $('input:checked', $('#optBase'))?.parentElement);
 const placePlace = attachDrop($('#optPlace'), () => $('input:checked', $('#optPlace'))?.parentElement);
 const placeRing = attachDrop($('#optRing'), () => $('input:checked', $('#optRing'))?.parentElement);
+const photos = photoView($('#panePhoto'));
 const litSeg = $('#litSeg');
 const placeLit = attachDrop(litSeg, () => $('[aria-pressed="true"]', litSeg));
 const tabs = $('.view-tabs', dlg);
@@ -195,7 +197,7 @@ function syncConfig(animate = true) {
   if (dlg.open) setHash(linkHash(sel));
 }
 
-$('#pLevel').addEventListener('input', () => { const v = Number($('#pLevel').value) / 100; if (!sel.lit) setLit(true); studio?.setLevel(v); });
+$('#pLevel').addEventListener('input', () => { const v = Number($('#pLevel').value) / 100; if (!sel.lit) setLit(true); studio?.setLevel(v); photos.set({ level: v }); });
 function setLit(on, animate = true) {
   sel.lit = on;
   $$('[data-lit]', litSeg).forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.lit === 'on') === on)));
@@ -203,17 +205,23 @@ function setLit(on, animate = true) {
   placeLit(animate);
   studio?.setLevel(Number($('#pLevel').value) / 100);
   studio?.setLit(on);
+  photos.set({ lit: on, level: Number($('#pLevel').value) / 100 });
 }
 $$('[data-lit]', litSeg).forEach((b) => b.addEventListener('click', () => setLit(b.dataset.lit === 'on')));
 
 function showTab(photo) {
   $('#tab3d').setAttribute('aria-selected', String(!photo));
   $('#tabPhoto').setAttribute('aria-selected', String(photo));
-  $('#pane3d').hidden = photo;
+  $('#pane3d').classList.toggle('behind', photo);          // the 3D model gets ready behind the photo
   $('#panePhoto').hidden = !photo;
+  $('#resetView').hidden = photo;
+  $('#viewerNote').hidden = photo;
+  $('#photoNote').hidden = !photo;
   viewer.classList.toggle('dark', !photo && sel.lit);
   placeTab(true);
 }
+// any choice shows your own configuration, in 3D
+$('#config').addEventListener('change', () => { if (!$('#panePhoto').hidden) showTab(false); });
 $('#tab3d').addEventListener('click', () => showTab(false));
 $('#tabPhoto').addEventListener('click', () => showTab(true));
 tabs.addEventListener('keydown', (e) => {
@@ -280,14 +288,14 @@ async function ensureStudio(session) {
     if (!studioMod.webglAvailable()) throw new Error('no-webgl');
     studio = studioMod.createStudio(canvas, { reduceMotion: reduce() });
     canvas.hidden = false; fallback.hidden = true; loading.hidden = true;
-    $('#litSeg').hidden = false; $('#resetView').hidden = false;
+    $('#litSeg').hidden = false; $('#resetView').hidden = !$('#panePhoto').hidden;
     $('#viewerNote').textContent = 'Formele pieselor printate. Trage de lampă sau folosește săgețile ca s-o rotești.';
   } catch (err) {
     if (session !== productSession || !dlg.open) return;
     console.warn('Previzualizarea 3D nu a pornit:', err?.message || err);
     studio = null; canvas.hidden = true; loading.hidden = true;
     const p = byId(PRODUCTS, sel.product);
-    fallback.src = p.images.night.src; fallback.alt = `Randare: ${p.photoAlt}`; fallback.hidden = false;
+    fallback.src = `foto/${p.photo}-card-aprins-800.webp`; fallback.alt = `Randare: ${p.photoAlt}`; fallback.hidden = false;
     $('#litSeg').hidden = true; $('#resetView').hidden = true;
     $('#viewerNote').textContent = 'Previzualizarea 3D nu e disponibilă pe acest dispozitiv. Imaginea arată configurația standard.';
   }
@@ -308,13 +316,12 @@ async function openProduct(id, opener, config = null) {
   $('#pLong').textContent = p.long;
   $('#pTraits').innerHTML = [['Stinsă', p.off], ['Aprinsă', p.on], ['Se potrivește', p.use]]
     .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
-  $('#photoNight').src = p.images.night.src; $('#photoNight').alt = `Randare de ambient: ${p.photoAlt}, seara`;
-  $('#photoDay').src = p.images.day.src; $('#photoDay').alt = `Randare de ambient: ${p.photoAlt}, ziua`;
+  photos.show(p.photo, `Randare: ${p.photoAlt}`);
   $('#studioLoading').hidden = false;
   if (!dlg.open) openDialog(dlg, opener);
   else if (opener) openers.set(dlg, opener);
   setHash(linkHash(sel));
-  showTab(false);
+  showTab(!config && !photoCanvas);
   await ensureStudio(session);
   if (session !== productSession || !dlg.open) return;
   if (photoCanvas && p.personal) studio?.setPhoto(photoCanvas);
@@ -381,8 +388,8 @@ function describe(l) {
 }
 const lineName = (l) => (byId(PENDANTS, l.product) ? `Lustra ${byId(PENDANTS, l.product).name}` : byId(PRODUCTS, l.product).name);
 const lineThumb = (l) => (byId(PENDANTS, l.product)
-  ? PENDANT_IMAGES[l.shades.length === 3 ? 'trio' : l.shades[0]].thumb
-  : byId(PRODUCTS, l.product).images.thumb);
+  ? thumb(PENDANT_PHOTOS[l.shades.length === 3 ? 'trio' : l.shades[0]])
+  : thumb(byId(PRODUCTS, l.product).photo));
 function renderCart(focusKey) {
   const n = Cart.count(lines);
   $('#cartCount').textContent = n;

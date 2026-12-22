@@ -72,10 +72,10 @@ export function initRooms({ house, reduce, onChange = () => {} }) {
   measure();
 
   /* ---------- light on the page ---------- */
-  const FALLBACK = { salon: [0.70, 0.45], masa: [0.6, 0.35], pat: [0.66, 0.55], citit: [0.62, 0.55], afara: [0.5, 0.5] };
+  const FALLBACK = { salon: [0.66, 0.25], masa: [0.69, 0.27], pat: [0.77, 0.7], citit: [0.75, 0.7], noapte: [0.7, 0.45] };
   function lampAt(id) {
     const h = house.current;
-    if (id !== 'afara' && h) { const p = h.lampScreen(id); if (p && p.ahead) return [p.x, p.y]; }
+    if (id !== 'noapte' && h) { const p = h.lampScreen(id); if (p && p.ahead) return [p.x, p.y]; }
     const [x, y] = FALLBACK[id];
     return [innerWidth * x, innerHeight * y];
   }
@@ -93,7 +93,7 @@ export function initRooms({ house, reduce, onChange = () => {} }) {
     const lit4 = ['salon', 'masa', 'pat', 'citit'].filter((id) => rooms.get(id)?.on).length;
     if (best) {
       const [x, y] = lampAt(best.id);
-      const level = best.id === 'afara' ? lit4 / 4 : best.st.level;
+      const level = best.id === 'noapte' ? lit4 / 4 : best.st.level;
       doc.style.setProperty('--lamp-x', `${x.toFixed(0)}px`);
       doc.style.setProperty('--lamp-y', `${y.toFixed(0)}px`);
       doc.style.setProperty('--lamp', (level * near).toFixed(3));
@@ -103,7 +103,7 @@ export function initRooms({ house, reduce, onChange = () => {} }) {
       const b = r.root.getBoundingClientRect();
       if (b.bottom < -80 || b.top > innerHeight + 80) continue;
       const [lx, ly] = lampAt(r.id);
-      const level = r.id === 'afara' ? Math.min(1, lit4 / 3) : r.st.level, reveal = r.id === 'afara' ? 1 : r.st.reveal;
+      const level = r.id === 'noapte' ? Math.min(1, lit4 / 3) : r.st.level, reveal = r.id === 'noapte' ? 1 : r.st.reveal;
       const reach = reveal * diag * 1.12, band = Math.max(180, diag * 0.17), r0 = Math.max(320, Math.min(innerWidth, innerHeight) * 0.62);
       const light = (x, y) => {
         const d = Math.hypot(x - lx, y - ly);
@@ -123,6 +123,6 @@ export function initRooms({ house, reduce, onChange = () => {} }) {
     isOn: (id) => !!rooms.get(id)?.on,
     lit: () => ['salon', 'masa', 'pat', 'citit'].filter((id) => rooms.get(id)?.on),
     setWhere(u) { where = u; touch(); },
-    sync() { for (const r of rooms.values()) if (r.id !== 'afara') push(r); }
+    sync() { for (const r of rooms.values()) if (r.id !== 'noapte') push(r); }
   };
 }

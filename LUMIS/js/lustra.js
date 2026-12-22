@@ -2,7 +2,8 @@
 // The 3D preview loads only when the dialog opens. Nothing here is sent anywhere: the selection goes to
 // the same local cart as the table lamps.
 import { pendantScale } from './scale.js';
-import { PENDANTS, SHADES, COLLARS, PSIZES, PCOLORS, CORDS, CANOPIES, LENGTHS, PENDANT_DEFAULTS, PENDANT_SPECS, CURRENCY, MAX_QTY, byId } from '../data/catalog.js';
+import { PENDANTS, SHADES, COLLARS, PSIZES, PCOLORS, CORDS, CANOPIES, LENGTHS, PENDANT_DEFAULTS, PENDANT_SPECS, CURRENCY, MAX_QTY, byId, PENDANT_PHOTOS } from '../data/catalog.js';
+import { photoView } from './photo-view.js';
 
 export function initPendants({ $, $$, esc, openDialog, addToCart, attachDrop, reduce, island }) {
   const dlg = $('#lustraDlg');
@@ -111,12 +112,14 @@ export function initPendants({ $, $$, esc, openDialog, addToCart, attachDrop, re
     sel.lit = b.dataset.lit === 'on';
     $$('button', litSeg).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     placeLit(true);
+    photos.set({ lit: sel.lit });
     sync(false);
   }));
   $('#lReset', dlg).addEventListener('click', () => studio?.reset());
   $('#lLevel', dlg).addEventListener('input', (e) => {
     sel.level = Number(e.target.value) / 100;
     if (!sel.lit) $('[data-lit="on"]', litSeg).click(); else studio?.set({ level: sel.level });
+    photos.set({ level: sel.level });
   });
   $('#lQtyMinus', dlg).addEventListener('click', () => { sel.qty = Math.max(1, sel.qty - 1); sync(false); });
   $('#lQtyPlus', dlg).addEventListener('click', () => { sel.qty = Math.min(MAX_QTY, sel.qty + 1); sync(false); });
@@ -127,6 +130,24 @@ export function initPendants({ $, $$, esc, openDialog, addToCart, attachDrop, re
     btn.textContent = 'Adăugată în coș';
     clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = 'Adaugă în coș'; }, 1800);
   });
+
+  // the photo of the standard configuration first; any choice shows your own lamp, in 3D
+  const photos = photoView($('#lPanePhoto', dlg)), views = $('.view-tabs', dlg);
+  const placeView = attachDrop(views, () => $('[aria-selected="true"]', views));
+  function showView(photo) {
+    $('#lView3d', dlg).setAttribute('aria-selected', String(!photo)); $('#lViewPhoto', dlg).setAttribute('aria-selected', String(photo));
+    $('#lPane3d', dlg).classList.toggle('behind', photo); $('#lPanePhoto', dlg).hidden = !photo;
+    $('#lReset', dlg).hidden = photo; $('#lNote3d', dlg).hidden = photo; $('#lNotePhoto', dlg).hidden = !photo;
+    placeView(true);
+  }
+  $('#lView3d', dlg).addEventListener('click', () => showView(false));
+  $('#lViewPhoto', dlg).addEventListener('click', () => showView(true));
+  views.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const photo = $('#lPanePhoto', dlg).hidden;
+    showView(photo); $(photo ? '#lViewPhoto' : '#lView3d', dlg).focus();
+  });
+  form.addEventListener('change', () => { if (!$('#lPanePhoto', dlg).hidden) showView(false); });
 
   // tabs, like steps: composition, shades, collar
   const tabs = $$('[role="tab"]', $('.ltabs', dlg));
@@ -161,8 +182,8 @@ export function initPendants({ $, $$, esc, openDialog, addToCart, attachDrop, re
       note.hidden = true;
       canvas.hidden = true;
       const img = $('#lFallback', dlg);
-      img.src = 'img/c-trio-on-960.webp';
-      img.alt = 'Randare: lustra Trio, aprinsă';
+      img.src = `foto/${PENDANT_PHOTOS[sel.product === 'trio' ? 'trio' : sel.shades[0]]}-card-aprins-800.webp`;
+      img.alt = 'Randare: lustra aprinsă';
       img.hidden = false;
     }
   }
@@ -175,6 +196,9 @@ export function initPendants({ $, $$, esc, openDialog, addToCart, attachDrop, re
     renderShades();
     showTab('ltab-comp');
     openDialog(dlg, opener);
+    const preset = p.lamps === 3 ? 'trio' : sel.shades[0];
+    photos.show(PENDANT_PHOTOS[preset], `Randare: ${p.lamps === 3 ? 'lustra Trio' : `lustra Sfera ${byId(SHADES, preset).name}`}, în configurația standard`);
+    showView(true); placeView(false);
     sync(false);
     await ensureStudio();
     sync(false);

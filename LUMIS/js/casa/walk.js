@@ -6,14 +6,14 @@ const ease = (t) => t * t * (3 - 2 * t);
 
 export function initWalk({ house, rooms, reduce, onRoom = () => {}, setStage }) {
   const scenes = [...document.querySelectorAll('.scene[data-k]')].map((el) => ({ el, k: Number(el.dataset.k), id: el.dataset.room }));
-  const cam = { u: 0 };
+  const cam = { u: 0, p: 0 };
   let stops = [];
   function layout() {
     const vh = innerHeight, y = window.scrollY;
     stops = scenes.map(({ el, k, id }) => {
       const r = el.getBoundingClientRect(), top = r.top + y;
       // the last scene keeps the reading room in view while it slides in, then leaves through the window
-      return id === 'afara' ? { k, from: top + vh * 0.75, to: top + r.height - vh, id } : { k, from: top, to: top + Math.max(0, r.height - vh), id };
+      return id === 'noapte' ? { k, from: top + vh * 0.75, to: top + r.height - vh, id } : { k, from: top, to: top + Math.max(0, r.height - vh), id };
     });
     update();
   }
@@ -24,20 +24,22 @@ export function initWalk({ house, rooms, reduce, onRoom = () => {}, setStage }) 
       if (y >= s.from && y <= s.to) return s.k;
       const n = stops[i + 1];
       if (n && y > s.to && y < n.from) {
-        if (n.id === 'afara') { const st = n.from - innerHeight * 1.5; return s.k + ease(Math.min(1, Math.max(0, (y - st) / (n.from - st)))) * (n.k - s.k); }
+        if (n.id === 'noapte') { const st = n.from - innerHeight * 1.5; return s.k + ease(Math.min(1, Math.max(0, (y - st) / (n.from - st)))) * (n.k - s.k); }
         return s.k + ease((y - s.to) / (n.from - s.to)) * (n.k - s.k);
       }
     }
     return stops[stops.length - 1].k;
   }
+  // how far the visitor is through the stretch of a room: the camera keeps leaning in, very slowly
+  const lean = (y) => { const s = stops.find((x) => y >= x.from - 1 && y <= x.to + 1); return s ? (y - s.from) / Math.max(1, s.to - s.from) : null; };
   let shown = -1;
-  const apply = () => { house.current?.moveTo(cam.u); rooms.setWhere(cam.u); };
+  const apply = () => { house.current?.moveTo(cam.u, cam.p); rooms.setWhere(cam.u); };
   function update() {
     const u = goal(window.scrollY);
     if (reduce) {                       // no flight: fade out, change place, fade in
       const at = Math.round(u);
       if (at !== shown) { shown = at; setStage(false); setTimeout(() => { cam.u = at; apply(); setStage(true); }, 220); }
-    } else gsap.to(cam, { u, duration: 0.55, ease: 'power3.out', overwrite: true, onUpdate: apply });
+    } else gsap.to(cam, { u, p: Math.min(1, Math.max(0, lean(window.scrollY) ?? (u > cam.u ? 1 : cam.p))), duration: 0.55, ease: 'power3.out', overwrite: true, onUpdate: apply });
     const near = Math.round(u), s = scenes.find((x) => x.k === near && Math.abs(u - near) < 0.12);
     onRoom(s ? s.id : null);
   }

@@ -1,14 +1,14 @@
-// The house at dusk: the page works first as HTML over a rendered picture; the live 3D scene loads after and takes over.
+// The house at dusk: the page works first as HTML over a photograph; the live, relit version loads after and takes over.
 import { initRooms } from './rooms.js';
 import { initCord } from './cord.js';
 import { initWalk } from './walk.js';
 import { initDimmer } from './dimmer.js';
-import { createStills } from './stills.js';
+import { createPlates, asset } from './plates.js';
 
 const doc = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const q = new URLSearchParams(location.search);
-const house = { current: null };            // filled when the 3D scene is ready; everything else works without it
+const house = { current: null };            // filled when the live pictures are ready; everything else works without it
 const small = Math.min(innerWidth, innerHeight) < 600 || (navigator.deviceMemory || 8) <= 4;
 
 const setStage = (on) => document.getElementById('stage').classList.toggle('dim', !on);
@@ -39,7 +39,7 @@ const walk = initWalk({
     current = id;
     clearTimeout(idle);
     // stay in a room for a moment without touching the switch and its lamp comes on; once lit it stays lit
-    if (id && id !== 'salon' && id !== 'afara' && !rooms.isOn(id) && !rooms.rooms.get(id).chosen) {
+    if (id && id !== 'salon' && id !== 'noapte' && !rooms.isOn(id) && !rooms.rooms.get(id).chosen) {
       idle = setTimeout(() => { if (!rooms.rooms.get(id).chosen) rooms.set(id, true, { from: 'auto' }); }, 1300);
     }
   }
@@ -50,52 +50,49 @@ document.getElementById('lightAll').addEventListener('click', () => {
 
 const idleTime = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 300)));
 
-// no WebGL (or it failed): the same walk with rendered pictures
-async function startStills() {
+// No WebGL 2, or it failed: the same walk, with the pictures cross-fading as plain images.
+async function startStills(manifest) {
   doc.classList.remove('has-3d');
   doc.classList.add('no-3d');
-  house.current = await createStills(document.getElementById('stage'), { asset: (u) => globalThis.LUMIS_FILES?.[u] || u });
+  const { createStills } = await import('./stills.js');
+  house.current = await createStills(document.getElementById('stage'), { manifest });
   house.current.moveTo(walk.u);
   house.current.setDimmer(dimmer.bright, 0);
   rooms.sync();
   cord.wait();
 }
-async function start3d() {
-  if (q.has('no3d') || !canRender()) { startStills(); return; }
+async function start() {
+  let manifest;
+  try { manifest = await fetch(asset('foto/foto.json')).then((r) => r.json()); } catch (e) { console.warn('LUMIS: lipsește lista de fotografii.', e); return; }
+  if (q.has('no3d')) { startStills(manifest); return; }
   try {
-    const { createHouse, asset } = await import('./house.js');
-    const [manifest, cameras] = await Promise.all(['scene/house.json', 'data/scenes.json'].map((u) => fetch(asset(u)).then((r) => r.json())));
-    const h = await createHouse(document.getElementById('house'), { manifest, cameras, reduce, lite: small, forceWebGL: q.has('webgl') });
-    doc.dataset.backend = h.backend;
-    await h.addRoom('salon');
+    const h = await createPlates(document.getElementById('house'), { manifest, reduce, lite: small });
     h.setDimmer(dimmer.bright, -dimmer.warm);
     h.moveTo(walk.u);
     house.current = h;
     h.onFrame(rooms.touch);
     rooms.sync();
-    h.invalidate(3);
-    await new Promise((r) => { let n = 0; h.tickers.add(function f() { if (++n < 4) return true; h.tickers.delete(f); r(); return false; }); });
+    h.render();
+    doc.dataset.backend = h.backend;
     doc.classList.add('has-3d');
     cord.wait();
     rooms.touch();
     window.LUMIS = { house: h, rooms, walk };
-    h.enableRays();
-    await h.addGarden().catch(() => {});
+    document.addEventListener('lumis:lost', () => startStills(manifest), { once: true });
+    await idleTime();
+    await h.needSwing().catch(() => {});
+    await h.preload();
+    await idleTime();
     const { initLab } = await import('./lab.js');
-    initLab({ house: h, reduce, setStage });
-    for (const id of ['masa', 'pat', 'citit', 'afara']) {
-      await idleTime();
-      await h.addRoom(id).catch((e) => console.warn('LUMIS: camera nu s-a încărcat', id, e));
-    }
+    window.LUMIS.lab = await initLab({ house: h, reduce, setStage });
     doc.classList.add('house-ready');
   } catch (e) {
-    console.warn('LUMIS: scena 3D nu a pornit, rămân imaginile randate.', e);
-    startStills();
+    console.warn('LUMIS: fotografiile vii nu au pornit, rămân imaginile simple.', e);
+    startStills(manifest);
   }
 }
-function canRender() {
-  if (navigator.gpu) return true;
-  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
-}
-start3d();
-addEventListener('scroll', () => doc.classList.toggle('scrolled', scrollY > innerHeight * 0.3), { passive: true });
+start();
+// the header is bare over the photographs and gets a ground over the text sections
+const solids = [...document.querySelectorAll('.solid, .foot')];
+const header = () => doc.classList.toggle('over-solid', solids.some((s) => { const r = s.getBoundingClientRect(); return r.top < 60 && r.bottom > 20; }));
+addEventListener('scroll', header, { passive: true }); header();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LUMIS · lustre și lămpi printate 3D</title>
 <meta name="description" content="Lustre și lămpi printate 3D la comandă în România: sferele Twist, Ribbed și Wave, lustra Trio și Litofania cu fotografia ta.">
-<meta name="claude:search" content="Site-ul LUMIS: o casă la amurg, în 3D, prin care te plimbi derulând. Aprinzi pe rând lămpi printate 3D (lustra Trio, sferele Twist, Ribbed și Wave, lampa Litofanie cu o fotografie), încerci lumina pe un perete, apoi alegi și personalizezi modelele din colecție.">
+<meta name="claude:search" content="Site-ul LUMIS: o casă la amurg, în fotografii randate, prin care te plimbi derulând. Aprinzi pe rând lămpi printate 3D (lustra Trio, sferele Twist, Ribbed și Wave, lampa Litofanie cu o fotografie), încerci lumina pe un perete, apoi alegi și personalizezi modelele din colecție.">
 <meta name="theme-color" content="#070B16">
 <meta name="color-scheme" content="dark">
 <script src="js/start.js"></script>
@@ -16,17 +16,19 @@
 <body>
 <a class="skip" href="#colectie">Sari la colecție</a>
 
-<!-- The house. A picture rendered from the same scene comes first; the live 3D canvas takes over when it is ready. -->
+<!-- The rooms. A photograph comes first; the canvas, which relights the same photographs, takes over when it is ready. -->
 <div class="stage" id="stage" aria-hidden="true">
   <picture class="poster poster-off">
-    <source media="(max-aspect-ratio: 17/20)" srcset="scene/poster-salon-portrait-off.webp" width="1080" height="2340">
-    <source media="(min-aspect-ratio: 2/1)" srcset="scene/poster-salon-ultrawide-off.webp" width="2560" height="1080">
-    <img src="scene/poster-salon-landscape-off.webp" width="1920" height="1200" alt="" decoding="async" fetchpriority="high">
+    <source media="(max-aspect-ratio: 17/20)" type="image/avif" srcset="foto/salon-portrait-stins-800.avif 800w, foto/salon-portrait-stins-1200.avif 1200w" sizes="max(100vw, 50vh)" width="1200" height="2400">
+    <source media="(max-aspect-ratio: 17/20)" type="image/webp" srcset="foto/salon-portrait-stins-800.webp 800w, foto/salon-portrait-stins-1200.webp 1200w" sizes="max(100vw, 50vh)" width="1200" height="2400">
+    <source type="image/avif" srcset="foto/salon-landscape-stins-1280.avif 1280w, foto/salon-landscape-stins-1920.avif 1920w, foto/salon-landscape-stins-2560.avif 2560w" sizes="max(100vw, 178vh)">
+    <img src="foto/salon-landscape-stins-1280.webp" srcset="foto/salon-landscape-stins-1280.webp 1280w, foto/salon-landscape-stins-1920.webp 1920w, foto/salon-landscape-stins-2560.webp 2560w" sizes="max(100vw, 178vh)" width="2560" height="1440" alt="" decoding="async" fetchpriority="high">
   </picture>
   <picture class="poster poster-on">
-    <source media="(max-aspect-ratio: 17/20)" srcset="scene/poster-salon-portrait-on.webp" width="1080" height="2340">
-    <source media="(min-aspect-ratio: 2/1)" srcset="scene/poster-salon-ultrawide-on.webp" width="2560" height="1080">
-    <img src="scene/poster-salon-landscape-on.webp" width="1920" height="1200" alt="" decoding="async" loading="lazy">
+    <source media="(max-aspect-ratio: 17/20)" type="image/avif" srcset="foto/salon-portrait-aprins-800.avif 800w, foto/salon-portrait-aprins-1200.avif 1200w" sizes="max(100vw, 50vh)" width="1200" height="2400">
+    <source media="(max-aspect-ratio: 17/20)" type="image/webp" srcset="foto/salon-portrait-aprins-800.webp 800w, foto/salon-portrait-aprins-1200.webp 1200w" sizes="max(100vw, 50vh)" width="1200" height="2400">
+    <source type="image/avif" srcset="foto/salon-landscape-aprins-1280.avif 1280w, foto/salon-landscape-aprins-1920.avif 1920w, foto/salon-landscape-aprins-2560.avif 2560w" sizes="max(100vw, 178vh)">
+    <img src="foto/salon-landscape-aprins-1280.webp" srcset="foto/salon-landscape-aprins-1280.webp 1280w, foto/salon-landscape-aprins-1920.webp 1920w, foto/salon-landscape-aprins-2560.webp 2560w" sizes="max(100vw, 178vh)" width="2560" height="1440" alt="" decoding="async" loading="lazy">
   </picture>
   <canvas id="house" class="house"></canvas>
   <div class="wash"></div>
@@ -83,10 +85,11 @@
       </div>
     </div>
     <button class="cord" type="button" aria-pressed="false" aria-label="Aprinde lampa">
+      <span class="cord-string" aria-hidden="true"></span><span class="cord-knob" aria-hidden="true"><img src="foto/snur-stins.webp" width="120" height="260" alt=""><img class="on" src="foto/snur-aprins.webp" width="120" height="260" alt=""></span>
       <span class="cord-hit" aria-hidden="true"></span><span class="cord-hint" aria-hidden="true">Trage de șnur</span>
     </button>
   </section>
-  <section class="scene left" id="lustre" data-room="masa" data-k="1" aria-labelledby="h-masa">
+  <section class="scene" id="lustre" data-room="masa" data-k="1" aria-labelledby="h-masa">
     <div class="scene-pin">
       <div class="scene-copy">
         <h2 class="lit-title" id="h-masa" data-lit-title>Trei sfere deasupra mesei</h2>
@@ -96,7 +99,7 @@
       </div>
     </div>
   </section>
-  <section class="scene left" id="lampi-de-masa" data-room="pat" data-k="2" aria-labelledby="h-pat">
+  <section class="scene calm-top" id="lampi-de-masa" data-room="pat" data-k="2" aria-labelledby="h-pat">
     <div class="scene-pin">
       <div class="scene-copy">
         <h2 class="lit-title" id="h-pat" data-lit-title>Una mică, lângă pat</h2>
@@ -106,7 +109,7 @@
       </div>
     </div>
   </section>
-  <section class="scene low" id="litofanie" data-room="citit" data-k="3" aria-labelledby="h-citit">
+  <section class="scene calm-top" id="litofanie" data-room="citit" data-k="3" aria-labelledby="h-citit">
     <div class="scene-pin">
       <div class="scene-copy">
         <h2 class="lit-title" id="h-citit" data-lit-title>O poză care apare seara</h2>
@@ -156,7 +159,7 @@
 <!-- cards:start -->
 <li class="card" data-tags="pendant dining living" data-fav-id="trio-ribbed-twist-wave">
   <button class="card-open" type="button" data-pendant="trio" data-shades="ribbed,twist,wave" aria-label="Trio, Lustră cu trei sfere. Deschide și personalizează">
-    <span class="card-media"><img class="is-off" src="img/c-trio-off-960.webp" srcset="img/c-trio-off-480.webp 480w, img/c-trio-off-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt="Randare: lustra Trio, cu sferele Ribbed, Twist și Wave în fața unui perete ocru, stinsă"><img class="is-on" src="img/c-trio-on-960.webp" srcset="img/c-trio-on-480.webp 480w, img/c-trio-on-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt=""></span>
+    <span class="card-media"><picture class="is-off"><source type="image/avif" srcset="foto/c_trio-card-stins-480.avif 480w, foto/c_trio-card-stins-800.avif 800w, foto/c_trio-card-stins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_trio-card-stins-800.webp" srcset="foto/c_trio-card-stins-480.webp 480w, foto/c_trio-card-stins-800.webp 800w, foto/c_trio-card-stins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Randare: lustra Trio deasupra unei mese rotunde de stejar, cu un bol de pere și o ceașcă, stinsă"></picture><picture class="is-on"><source type="image/avif" srcset="foto/c_trio-card-aprins-480.avif 480w, foto/c_trio-card-aprins-800.avif 800w, foto/c_trio-card-aprins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_trio-card-aprins-800.webp" srcset="foto/c_trio-card-aprins-480.webp 480w, foto/c_trio-card-aprins-800.webp 800w, foto/c_trio-card-aprins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt=""></picture></span>
   </button>
   <button class="heart" type="button" aria-pressed="false" aria-label="Adaugă Trio la favorite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
   <h3 class="card-name">Trio</h3>
@@ -165,7 +168,7 @@
 </li>
 <li class="card" data-tags="pendant living" data-fav-id="sfera-twist">
   <button class="card-open" type="button" data-pendant="sfera" data-shades="twist" aria-label="Sfera Twist, Lustră, nervuri în spirală. Deschide și personalizează">
-    <span class="card-media"><img class="is-off" src="img/c-sfera-twist-off-960.webp" srcset="img/c-sfera-twist-off-480.webp 480w, img/c-sfera-twist-off-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt="Randare: lustra Sfera Twist în fața unui perete verde, stinsă"><img class="is-on" src="img/c-sfera-twist-on-960.webp" srcset="img/c-sfera-twist-on-480.webp 480w, img/c-sfera-twist-on-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt=""></span>
+    <span class="card-media"><picture class="is-off"><source type="image/avif" srcset="foto/c_sfera_twist-card-stins-480.avif 480w, foto/c_sfera_twist-card-stins-800.avif 800w, foto/c_sfera_twist-card-stins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_sfera_twist-card-stins-800.webp" srcset="foto/c_sfera_twist-card-stins-480.webp 480w, foto/c_sfera_twist-card-stins-800.webp 800w, foto/c_sfera_twist-card-stins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Randare: lustra Sfera Twist lângă un perete verde închis, deasupra unei comode cu o vază, stinsă"></picture><picture class="is-on"><source type="image/avif" srcset="foto/c_sfera_twist-card-aprins-480.avif 480w, foto/c_sfera_twist-card-aprins-800.avif 800w, foto/c_sfera_twist-card-aprins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_sfera_twist-card-aprins-800.webp" srcset="foto/c_sfera_twist-card-aprins-480.webp 480w, foto/c_sfera_twist-card-aprins-800.webp 800w, foto/c_sfera_twist-card-aprins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt=""></picture></span>
   </button>
   <button class="heart" type="button" aria-pressed="false" aria-label="Adaugă Sfera Twist la favorite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
   <h3 class="card-name">Sfera Twist</h3>
@@ -174,7 +177,7 @@
 </li>
 <li class="card" data-tags="lamp foto dormitor living" data-fav-id="litofanie">
   <button class="card-open" type="button" data-open="litofanie" aria-label="Litofanie, Lampă de masă cu fotografia ta. Deschide și personalizează">
-    <span class="card-media"><img class="is-off" src="img/c-litofanie-off-960.webp" srcset="img/c-litofanie-off-480.webp 480w, img/c-litofanie-off-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt="Randare: lampa Litofanie pe un soclu champagne, cu poza unei pisici în abajur, stinsă"><img class="is-on" src="img/c-litofanie-on-960.webp" srcset="img/c-litofanie-on-480.webp 480w, img/c-litofanie-on-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt=""></span>
+    <span class="card-media"><picture class="is-off"><source type="image/avif" srcset="foto/c_litofanie-card-stins-480.avif 480w, foto/c_litofanie-card-stins-800.avif 800w, foto/c_litofanie-card-stins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_litofanie-card-stins-800.webp" srcset="foto/c_litofanie-card-stins-480.webp 480w, foto/c_litofanie-card-stins-800.webp 800w, foto/c_litofanie-card-stins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Randare: lampa Litofanie pe un raft de stejar, lângă cărți și o plantă, cu poza unei pisici în abajur, stinsă"></picture><picture class="is-on"><source type="image/avif" srcset="foto/c_litofanie-card-aprins-480.avif 480w, foto/c_litofanie-card-aprins-800.avif 800w, foto/c_litofanie-card-aprins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_litofanie-card-aprins-800.webp" srcset="foto/c_litofanie-card-aprins-480.webp 480w, foto/c_litofanie-card-aprins-800.webp 800w, foto/c_litofanie-card-aprins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt=""></picture></span>
   </button>
   <button class="heart" type="button" aria-pressed="false" aria-label="Adaugă Litofanie la favorite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
   <h3 class="card-name">Litofanie</h3>
@@ -183,7 +186,7 @@
 </li>
 <li class="card" data-tags="pendant dining" data-fav-id="sfera-ribbed">
   <button class="card-open" type="button" data-pendant="sfera" data-shades="ribbed" aria-label="Sfera Ribbed, Lustră, nervuri verticale. Deschide și personalizează">
-    <span class="card-media"><img class="is-off" src="img/c-sfera-ribbed-off-960.webp" srcset="img/c-sfera-ribbed-off-480.webp 480w, img/c-sfera-ribbed-off-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt="Randare: lustra Sfera Ribbed în fața unui perete roșu închis, stinsă"><img class="is-on" src="img/c-sfera-ribbed-on-960.webp" srcset="img/c-sfera-ribbed-on-480.webp 480w, img/c-sfera-ribbed-on-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt=""></span>
+    <span class="card-media"><picture class="is-off"><source type="image/avif" srcset="foto/c_sfera_ribbed-card-stins-480.avif 480w, foto/c_sfera_ribbed-card-stins-800.avif 800w, foto/c_sfera_ribbed-card-stins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_sfera_ribbed-card-stins-800.webp" srcset="foto/c_sfera_ribbed-card-stins-480.webp 480w, foto/c_sfera_ribbed-card-stins-800.webp 800w, foto/c_sfera_ribbed-card-stins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Randare: lustra Sfera Ribbed în fața unui perete cărămiziu, cu un raft de cărți și o fotografie înrămată, stinsă"></picture><picture class="is-on"><source type="image/avif" srcset="foto/c_sfera_ribbed-card-aprins-480.avif 480w, foto/c_sfera_ribbed-card-aprins-800.avif 800w, foto/c_sfera_ribbed-card-aprins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_sfera_ribbed-card-aprins-800.webp" srcset="foto/c_sfera_ribbed-card-aprins-480.webp 480w, foto/c_sfera_ribbed-card-aprins-800.webp 800w, foto/c_sfera_ribbed-card-aprins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt=""></picture></span>
   </button>
   <button class="heart" type="button" aria-pressed="false" aria-label="Adaugă Sfera Ribbed la favorite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
   <h3 class="card-name">Sfera Ribbed</h3>
@@ -192,7 +195,7 @@
 </li>
 <li class="card" data-tags="lamp dormitor" data-fav-id="twist">
   <button class="card-open" type="button" data-open="twist" aria-label="Twist, Lampă de masă. Deschide și personalizează">
-    <span class="card-media"><img class="is-off" src="img/c-twist-off-960.webp" srcset="img/c-twist-off-480.webp 480w, img/c-twist-off-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt="Randare: lampa de masă Twist pe un soclu grafit, stinsă"><img class="is-on" src="img/c-twist-on-960.webp" srcset="img/c-twist-on-480.webp 480w, img/c-twist-on-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt=""></span>
+    <span class="card-media"><picture class="is-off"><source type="image/avif" srcset="foto/c_twist-card-stins-480.avif 480w, foto/c_twist-card-stins-800.avif 800w, foto/c_twist-card-stins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_twist-card-stins-800.webp" srcset="foto/c_twist-card-stins-480.webp 480w, foto/c_twist-card-stins-800.webp 800w, foto/c_twist-card-stins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Randare: lampa de masă Twist pe soclu negru, pe un raft de lemn, între o pară și câteva cărți, stinsă"></picture><picture class="is-on"><source type="image/avif" srcset="foto/c_twist-card-aprins-480.avif 480w, foto/c_twist-card-aprins-800.avif 800w, foto/c_twist-card-aprins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_twist-card-aprins-800.webp" srcset="foto/c_twist-card-aprins-480.webp 480w, foto/c_twist-card-aprins-800.webp 800w, foto/c_twist-card-aprins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt=""></picture></span>
   </button>
   <button class="heart" type="button" aria-pressed="false" aria-label="Adaugă Twist la favorite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
   <h3 class="card-name">Twist</h3>
@@ -201,7 +204,7 @@
 </li>
 <li class="card" data-tags="pendant living" data-fav-id="sfera-wave">
   <button class="card-open" type="button" data-pendant="sfera" data-shades="wave" aria-label="Sfera Wave, Lustră, nervuri unduite. Deschide și personalizează">
-    <span class="card-media"><img class="is-off" src="img/c-sfera-wave-off-960.webp" srcset="img/c-sfera-wave-off-480.webp 480w, img/c-sfera-wave-off-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt="Randare: lustra Sfera Wave în fața unui perete albastru, stinsă"><img class="is-on" src="img/c-sfera-wave-on-960.webp" srcset="img/c-sfera-wave-on-480.webp 480w, img/c-sfera-wave-on-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt=""></span>
+    <span class="card-media"><picture class="is-off"><source type="image/avif" srcset="foto/c_sfera_wave-card-stins-480.avif 480w, foto/c_sfera_wave-card-stins-800.avif 800w, foto/c_sfera_wave-card-stins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_sfera_wave-card-stins-800.webp" srcset="foto/c_sfera_wave-card-stins-480.webp 480w, foto/c_sfera_wave-card-stins-800.webp 800w, foto/c_sfera_wave-card-stins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Randare: lustra Sfera Wave în fața unui perete albastru, lângă o etajeră cu plante, stinsă"></picture><picture class="is-on"><source type="image/avif" srcset="foto/c_sfera_wave-card-aprins-480.avif 480w, foto/c_sfera_wave-card-aprins-800.avif 800w, foto/c_sfera_wave-card-aprins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_sfera_wave-card-aprins-800.webp" srcset="foto/c_sfera_wave-card-aprins-480.webp 480w, foto/c_sfera_wave-card-aprins-800.webp 800w, foto/c_sfera_wave-card-aprins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt=""></picture></span>
   </button>
   <button class="heart" type="button" aria-pressed="false" aria-label="Adaugă Sfera Wave la favorite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
   <h3 class="card-name">Sfera Wave</h3>
@@ -210,7 +213,7 @@
 </li>
 <li class="card" data-tags="lamp living" data-fav-id="ribbed">
   <button class="card-open" type="button" data-open="ribbed" aria-label="Ribbed, Lampă de masă. Deschide și personalizează">
-    <span class="card-media"><img class="is-off" src="img/c-ribbed-off-960.webp" srcset="img/c-ribbed-off-480.webp 480w, img/c-ribbed-off-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt="Randare: lampa de masă Ribbed pe un soclu champagne, stinsă"><img class="is-on" src="img/c-ribbed-on-960.webp" srcset="img/c-ribbed-on-480.webp 480w, img/c-ribbed-on-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt=""></span>
+    <span class="card-media"><picture class="is-off"><source type="image/avif" srcset="foto/c_ribbed-card-stins-480.avif 480w, foto/c_ribbed-card-stins-800.avif 800w, foto/c_ribbed-card-stins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_ribbed-card-stins-800.webp" srcset="foto/c_ribbed-card-stins-480.webp 480w, foto/c_ribbed-card-stins-800.webp 800w, foto/c_ribbed-card-stins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Randare: lampa de masă Ribbed pe soclu negru, pe o consolă de marmură, între o vază de alamă și o ceașcă, stinsă"></picture><picture class="is-on"><source type="image/avif" srcset="foto/c_ribbed-card-aprins-480.avif 480w, foto/c_ribbed-card-aprins-800.avif 800w, foto/c_ribbed-card-aprins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_ribbed-card-aprins-800.webp" srcset="foto/c_ribbed-card-aprins-480.webp 480w, foto/c_ribbed-card-aprins-800.webp 800w, foto/c_ribbed-card-aprins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt=""></picture></span>
   </button>
   <button class="heart" type="button" aria-pressed="false" aria-label="Adaugă Ribbed la favorite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
   <h3 class="card-name">Ribbed</h3>
@@ -219,7 +222,7 @@
 </li>
 <li class="card" data-tags="lamp dormitor living" data-fav-id="wave">
   <button class="card-open" type="button" data-open="wave" aria-label="Wave, Lampă de masă. Deschide și personalizează">
-    <span class="card-media"><img class="is-off" src="img/c-wave-off-960.webp" srcset="img/c-wave-off-480.webp 480w, img/c-wave-off-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt="Randare: lampa de masă Wave pe un soclu negru, stinsă"><img class="is-on" src="img/c-wave-on-960.webp" srcset="img/c-wave-on-480.webp 480w, img/c-wave-on-960.webp 960w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="960" height="1200" loading="lazy" decoding="async" alt=""></span>
+    <span class="card-media"><picture class="is-off"><source type="image/avif" srcset="foto/c_wave-card-stins-480.avif 480w, foto/c_wave-card-stins-800.avif 800w, foto/c_wave-card-stins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_wave-card-stins-800.webp" srcset="foto/c_wave-card-stins-480.webp 480w, foto/c_wave-card-stins-800.webp 800w, foto/c_wave-card-stins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Randare: lampa de masă Wave pe soclu alb, lângă o vază cu ramuri și două cărți, stinsă"></picture><picture class="is-on"><source type="image/avif" srcset="foto/c_wave-card-aprins-480.avif 480w, foto/c_wave-card-aprins-800.avif 800w, foto/c_wave-card-aprins-1200.avif 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw"><img src="foto/c_wave-card-aprins-800.webp" srcset="foto/c_wave-card-aprins-480.webp 480w, foto/c_wave-card-aprins-800.webp 800w, foto/c_wave-card-aprins-1200.webp 1200w" sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 24vw" width="1200" height="1500" loading="lazy" decoding="async" alt=""></picture></span>
   </button>
   <button class="heart" type="button" aria-pressed="false" aria-label="Adaugă Wave la favorite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
   <h3 class="card-name">Wave</h3>
@@ -233,8 +236,8 @@
 
 <section class="personal wrap" id="personalizare" aria-labelledby="h-per">
     <div class="compare" id="compare">
-      <img src="img/c-litofanie-on-960.webp" srcset="img/c-litofanie-on-480.webp 480w, img/c-litofanie-on-960.webp 960w" sizes="(max-width: 860px) 90vw, 44vw" width="960" height="1200" loading="lazy" decoding="async" alt="Randare: litofania aprinsă, cu fotografia unei pisici vizibilă prin abajur">
-      <div class="top"><img src="img/c-litofanie-off-960.webp" srcset="img/c-litofanie-off-480.webp 480w, img/c-litofanie-off-960.webp 960w" sizes="(max-width: 860px) 90vw, 44vw" width="960" height="1200" loading="lazy" decoding="async" alt="Aceeași lampă stinsă: abajurul pare alb, iar fotografia abia se ghicește în relief"></div>
+      <picture><source type="image/avif" srcset="foto/c_litofanie-card-aprins-480.avif 480w, foto/c_litofanie-card-aprins-800.avif 800w, foto/c_litofanie-card-aprins-1200.avif 1200w" sizes="(max-width: 860px) 90vw, 44vw"><img src="foto/c_litofanie-card-aprins-800.webp" srcset="foto/c_litofanie-card-aprins-480.webp 480w, foto/c_litofanie-card-aprins-800.webp 800w, foto/c_litofanie-card-aprins-1200.webp 1200w" sizes="(max-width: 860px) 90vw, 44vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Randare: litofania aprinsă, cu fotografia unei pisici vizibilă prin abajur"></picture>
+      <div class="top"><picture><source type="image/avif" srcset="foto/c_litofanie-card-stins-480.avif 480w, foto/c_litofanie-card-stins-800.avif 800w, foto/c_litofanie-card-stins-1200.avif 1200w" sizes="(max-width: 860px) 90vw, 44vw"><img src="foto/c_litofanie-card-stins-800.webp" srcset="foto/c_litofanie-card-stins-480.webp 480w, foto/c_litofanie-card-stins-800.webp 800w, foto/c_litofanie-card-stins-1200.webp 1200w" sizes="(max-width: 860px) 90vw, 44vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Aceeași lampă stinsă: abajurul pare alb, iar fotografia abia se ghicește în relief"></picture></div>
       <span class="chip l" aria-hidden="true">Stinsă</span><span class="chip r" aria-hidden="true">Aprinsă</span>
       <input type="range" min="0" max="100" value="50" id="compareRange" aria-label="Glisează între litofania stinsă și aprinsă">
       <div class="compare-line" aria-hidden="true"><span class="knob"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
@@ -272,7 +275,7 @@
 </section>
 </div>
 
-<section class="scene finale" id="noapte" data-room="afara" data-k="4" aria-labelledby="h-noapte">
+<section class="scene finale" id="noapte" data-room="noapte" data-k="4" aria-labelledby="h-noapte">
   <div class="scene-pin">
     <div class="scene-copy">
       <h2 class="lit-title" id="h-noapte" data-lit-title>Lasă lumina aprinsă</h2>
@@ -299,13 +302,15 @@
     <button class="close" type="button" data-close aria-label="Închide"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="viewer">
       <div class="view-tabs seg" role="tablist" aria-label="Previzualizare">
-        <button type="button" role="tab" id="tab3d" aria-selected="true" aria-controls="pane3d"><span class="long">Configurația ta</span><span class="short">3D</span></button>
-        <button type="button" role="tab" id="tabPhoto" aria-selected="false" aria-controls="panePhoto"><span class="long">Aprinsă și stinsă</span><span class="short">Imagini</span></button>
+        <button type="button" role="tab" id="tabPhoto" aria-selected="true" aria-controls="panePhoto"><span class="long">În casă</span><span class="short">În casă</span></button>
+        <button type="button" role="tab" id="tab3d" aria-selected="false" aria-controls="pane3d"><span class="long">Configurația ta, 3D</span><span class="short">3D</span></button>
       </div>
       <div class="pane pane-3d" id="pane3d" role="tabpanel" aria-labelledby="tab3d">
         <canvas id="studio" tabindex="0" aria-label="Model 3D al lămpii configurate. Trage sau folosește săgețile stânga și dreapta ca s-o rotești."></canvas>
         <img class="studio-fallback" id="studioFallback" alt="" hidden>
         <p class="studio-loading" id="studioLoading">Se pregătește modelul 3D…</p>
+      </div>
+      <div class="pane pane-photo" id="panePhoto" role="tabpanel" aria-labelledby="tabPhoto"></div>
         <div class="viewer-bar">
           <div class="seg" id="litSeg" role="group" aria-label="Lampa">
             <button type="button" data-lit="on" aria-pressed="true">Aprinsă</button>
@@ -314,13 +319,8 @@
           <label class="level"><span>Intensitate</span><input type="range" id="pLevel" min="10" max="100" value="100"></label>
           <button class="chip" type="button" id="resetView">Vedere din față</button>
         </div>
-        <p class="viewer-note" id="viewerNote">Formele pieselor printate. Rotește lampa trăgând de ea.</p>
-      </div>
-      <div class="pane pane-photo" id="panePhoto" role="tabpanel" aria-labelledby="tabPhoto" hidden>
-        <img id="photoNight" alt="">
-        <img id="photoDay" alt="">
-        <p class="viewer-note">Randări digitale, în configurația standard. Selecția ta apare doar în 3D.</p>
-      </div>
+      <p class="viewer-note" id="viewerNote">Formele pieselor printate. Rotește lampa trăgând de ea.</p>
+      <p class="viewer-note" id="photoNote">Randare în configurația standard. Când alegi altceva, îți vezi lampa în 3D.</p>
     </div>
     <form class="config" id="config" novalidate>
       <h2 class="title" id="pName">Litofanie</h2>
@@ -392,10 +392,16 @@
   <div class="sheet-body">
     <button class="close" type="button" data-close aria-label="Închide"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="viewer">
-      <div class="pane pane-3d">
+      <div class="view-tabs seg" role="tablist" aria-label="Previzualizare">
+        <button type="button" role="tab" id="lViewPhoto" aria-selected="true" aria-controls="lPanePhoto">În casă</button>
+        <button type="button" role="tab" id="lView3d" aria-selected="false" aria-controls="lPane3d"><span class="long">Configurația ta, 3D</span><span class="short">3D</span></button>
+      </div>
+      <div class="pane pane-3d" id="lPane3d" role="tabpanel" aria-labelledby="lView3d">
         <canvas id="lStudio" tabindex="0" aria-label="Model 3D al lustrei configurate. Trage sau folosește săgețile stânga și dreapta ca s-o rotești."></canvas>
         <img class="studio-fallback" id="lFallback" alt="" hidden>
         <p class="studio-loading" id="lLoading">Se pregătește modelul 3D…</p>
+      </div>
+      <div class="pane pane-photo" id="lPanePhoto" role="tabpanel" aria-labelledby="lViewPhoto"></div>
         <div class="viewer-bar">
           <div class="seg" id="lLitSeg" role="group" aria-label="Lustra">
             <button type="button" data-lit="on" aria-pressed="true">Aprinsă</button>
@@ -404,8 +410,8 @@
           <label class="level"><span>Intensitate</span><input type="range" id="lLevel" min="10" max="100" value="100"></label>
           <button class="chip" type="button" id="lReset">Vedere din față</button>
         </div>
-        <p class="viewer-note">Formele sferelor printate. Lungimea cablurilor se potrivește la montaj.</p>
-      </div>
+      <p class="viewer-note" id="lNote3d">Formele sferelor printate. Lungimea cablurilor se potrivește la montaj.</p>
+      <p class="viewer-note" id="lNotePhoto">Randare în configurația standard. Când alegi altceva, îți vezi lustra în 3D.</p>
     </div>
     <form class="config" id="lconfig" novalidate>
       <h2 class="title" id="lName">Lustra Trio</h2>

@@ -56,19 +56,22 @@ def encode(x):
     return np.where(x <= 0.0031308, x * 12.92, 1.055 * np.power(np.maximum(x, 1e-9), 1 / 2.4) - 0.055)
 
 
-def grade(lin, seed, grain=0.0065):
+def grade(lin, seed, grain=0.0065, glare_from=None, flat=False):
     """One look for the whole set: a little glare in the lens, film curve, cool shadows, warm lights, fall-off, grain."""
     import cv2
     h, w = lin.shape[:2]
     d = float(np.hypot(w, h))
     glare = np.zeros_like(lin)
-    small = cv2.resize(np.minimum(lin, 6.0), (w // 4, h // 4), interpolation=cv2.INTER_AREA)
+    small = cv2.resize(np.minimum(lin if glare_from is None else glare_from, 6.0), (w // 4, h // 4), interpolation=cv2.INTER_AREA)
     for s, k in ((0.004, 0.030), (0.016, 0.018), (0.055, 0.010)):
         glare += k * cv2.resize(cv2.GaussianBlur(small, (0, 0), s * d / 4), (w, h), interpolation=cv2.INTER_LINEAR)
     x = lin * 0.955 + glare
+    if flat:                                 # a cut-out: no glare and no vignette of its own
+        x = lin * 1.0
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     r2 = ((xx - w / 2) ** 2 + (yy - h / 2) ** 2) / (d / 2) ** 2
-    x = x * (1 / (1 + 0.42 * r2) ** 2)[..., None].astype(np.float32)
+    if not flat:
+        x = x * (1 / (1 + 0.42 * r2) ** 2)[..., None].astype(np.float32)
     y = agx(x, 1.12, 1.16)
     l = (y @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
     sh = np.clip(1 - l / 0.18, 0, 1) ** 2
@@ -114,6 +117,37 @@ def develop(name, shape, look, web=False):
         h, w = dm.shape
         dm = cv2.GaussianBlur(cv2.dilate(cv2.resize(dm, (w // 6, h // 6), interpolation=cv2.INTER_AREA), np.ones((5, 5))), (0, 0), 2.2)
         cv2.imwrite(os.path.join(WEB, f'{name}-{shape}-adancime.webp'), (dm * 255 + 0.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90])
+
+
+def manifest():
+    """foto/foto.json: what the page needs to know about every room picture."""
+    import cv2
+    import foto
+    man = {}
+    for n in ('salon', 'masa', 'pat', 'citit', 'noapte'):
+        for s in ('landscape', 'portrait'):
+            p = os.path.join(OUT, f'{n}-{s}.json')
+            if not os.path.exists(p) or not os.path.exists(os.path.join(WEB, f'{n}-{s}-stins-{WIDTHS[s][0]}.avif')):
+                continue
+            spots = json.load(open(p))
+            w, h = foto.SHAPES[s]
+            e = dict(w=w, h=h, widths=list(WIDTHS[s]), spots={k: v for k, v in spots.items() if k not in ('swing', 'pivot')})
+            if 'lamp' in spots:
+                e['focus'] = [round(min(0.9, spots['lamp'][0] + 0.02), 3), 0.35 if n != 'noapte' else 0.5]
+            if n == 'salon':                                 # the pull cord hangs in this room, drawn over the picture
+                (cx, cy, cz), lens, shift = {'landscape': ((0.10, -3.60, 1.24), 40, -0.055), 'portrait': ((0.34, -4.30, 1.30), 50, -0.075)}[s]
+                kx, ky, kz = foto.KNOB[s]
+                d, m = ky - cy, max(w, h)
+                e['ppm'] = round(lens / 36 * m / w / d, 4)
+                e['spots']['knob'] = [round(0.5 + (kx - cx) * e['ppm'], 4), round(0.5 - ((kz - cz) * lens / 36 / d - shift) * m / h, 4)]
+            if 'swing' in spots:
+                e['swing'] = spots['swing']
+            man.setdefault(n, {})[s] = e
+    p = os.path.join(OUT, 'lab.json')
+    if os.path.exists(p):
+        man['lab'] = json.load(open(p))
+    json.dump(man, open(os.path.join(WEB, 'foto.json'), 'w'), separators=(',', ':'))
+    return man
 
 
 def export(bgr, name, widths):
