@@ -1,3 +1,4 @@
+import { fields, rate } from './public/estimate.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import * as catalog from '../LUMIS/data/catalog.js';
 
@@ -46,6 +47,10 @@ export function openStore(file) {
   const db = new DatabaseSync(file);
   db.exec(`
     PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS simulations (
+      id INTEGER PRIMARY KEY, name TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1,
+      updated TEXT NOT NULL, snapshot TEXT NOT NULL CHECK(json_valid(snapshot))
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS materials (
       id INTEGER PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 1,
       brand TEXT NOT NULL, polymer TEXT NOT NULL, color TEXT NOT NULL,
@@ -183,9 +188,9 @@ export function openStore(file) {
       .prepare('SELECT * FROM materials ORDER BY archived, brand COLLATE NOCASE, polymer, color')
       .all();
   }
-  function saveMaterial(m) {
+  function materialValues(m) {
     check(m && typeof m === 'object', 'Date invalide.');
-    const { grams, bani, quoted, vat, archived, id, revision } = m;
+    const { grams, bani, quoted, vat, archived } = m;
     check(Number.isSafeInteger(grams) && grams > 0 && grams <= 1000000, 'Greutate invalidă.');
     check(
       bani === null || (Number.isSafeInteger(bani) && bani >= 0 && bani <= 99999999),
@@ -203,7 +208,7 @@ export function openStore(file) {
           new Date(quoted).toISOString().startsWith(quoted)),
       'Dată invalidă.',
     );
-    const args = [
+    return [
       clean(m.brand, 80, true),
       clean(m.polymer, 80, true),
       clean(m.color, 80, true),
@@ -214,6 +219,10 @@ export function openStore(file) {
       vat,
       archived,
     ];
+  }
+  function saveMaterial(m) {
+    const args = materialValues(m);
+    const { id, revision } = m;
     if (id === undefined)
       return db
         .prepare(
@@ -231,5 +240,62 @@ export function openStore(file) {
     );
     return id;
   }
-  return { materials, saveMaterial, types, list, save, close: () => db.close() };
+  function simulations() {
+    return db
+      .prepare('SELECT * FROM simulations ORDER BY updated DESC,id DESC')
+      .all()
+      .map(({ snapshot, ...meta }) => ({ ...meta, ...JSON.parse(snapshot) }));
+  }
+  function saveSimulation(input) {
+    check(
+      input && Array.isArray(input.lines) && input.lines.length && input.values,
+      'Simulare invalidă.',
+    );
+    const { id, revision } = input;
+    const name = clean(input.name, 100, true);
+    function numeric(n, max = 1e8) {
+      check(n === null || (Number.isFinite(n) && n >= 0 && n <= max), 'Valoare numerică invalidă.');
+      return n;
+    }
+    const values = Object.fromEntries(
+      Object.keys(fields).map((k) => [
+        k,
+        numeric(input.values[k], k === 'reject' ? 99.9999 : k === 'fee' ? 100 : 1e8),
+      ]),
+    );
+    const lines = input.lines.map((line) => {
+      check(line && typeof line === 'object', 'Filament invalid.');
+      const material = line.material ?? null;
+      if (material !== null) materialValues(material);
+      return {
+        grams: numeric(line.grams),
+        kg: material ? rate(material) : numeric(line.kg),
+        material,
+      };
+    });
+    const args = [name, new Date().toISOString(), JSON.stringify({ values, lines })];
+    if (id === undefined)
+      return db.prepare('INSERT INTO simulations(name,updated,snapshot) VALUES(?,?,?)').run(...args)
+        .lastInsertRowid;
+    check(Number.isSafeInteger(id) && Number.isSafeInteger(revision), 'Identificator invalid.');
+    check(
+      db
+        .prepare(
+          'UPDATE simulations SET name=?,updated=?,snapshot=?,revision=revision+1 WHERE id=? AND revision=?',
+        )
+        .run(...args, id, revision).changes,
+      'Simularea a fost modificată în altă fereastră. Salvează o copie sau reîncarcă pagina.',
+    );
+    return id;
+  }
+  return {
+    simulations,
+    saveSimulation,
+    materials,
+    saveMaterial,
+    types,
+    list,
+    save,
+    close: () => db.close(),
+  };
 }

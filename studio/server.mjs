@@ -8,7 +8,7 @@ const store = openStore(process.env.STUDIO_DB || new URL('data/studio.sqlite', r
 const host = '127.0.0.1:' + (process.env.PORT || 4177);
 const files = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
-  ...['costs.html', 'costs.js', 'estimate.mjs', 'costs.css'].map((name) => [
+  ...['api.js', 'costs.html', 'costs.js', 'estimate.mjs', 'costs.css'].map((name) => [
     '/' + name,
     [
       'public/' + name,
@@ -47,7 +47,8 @@ createServer(async (req, res) => {
       return send(200, readFileSync(new URL(path, root)), type);
     }
     const materials = req.url === '/api/materials';
-    if (!materials && req.url !== '/api/products') return send(404, {});
+    const simulations = req.url === '/api/simulations';
+    if (!simulations && !materials && req.url !== '/api/products') return send(404, {});
     if (req.method === 'POST') {
       if (
         req.headers.origin !== 'http://' + host ||
@@ -61,10 +62,13 @@ createServer(async (req, res) => {
         if (body.length > 32000) return send(413, { error: 'Date prea mari.' });
       }
       const input = JSON.parse(body);
+      if (simulations)
+        return send(200, { id: store.saveSimulation(input), simulations: store.simulations() });
       if (materials)
         return send(200, { id: store.saveMaterial(input), materials: store.materials() });
       store.save(input);
     } else if (req.method !== 'GET') return send(405, {});
+    if (simulations) return send(200, { simulations: store.simulations() });
     if (materials) return send(200, { materials: store.materials() });
     send(200, { products: store.list(), types: store.types, statuses });
   } catch (e) {

@@ -317,3 +317,24 @@ label > * {
 [hidden] {
   display: none !important;
 }
+#gate {
+  max-width: 390px;
+  margin: 12vh auto;
+  background: white;
+  border-radius: 20px;
+  padding: 32px;
+}
+#signin button {
+  margin-top: 22px;
+  width: 100%;
+}
+.account {
+  padding-top: 12px;
+  font-size: 13px;
+}
+.account summary {
+  cursor: pointer;
+}
+.account button {
+  margin: 10px 6px 0 0;
+}

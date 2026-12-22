@@ -1,6 +1,7 @@
+import { api, connection } from './api.js';
 const $ = (s) => document.querySelector(s);
 const dialog = $('dialog'),
-  form = $('form'),
+  form = $('dialog form'),
   f = form.elements;
 let data,
   current,
@@ -112,18 +113,7 @@ for (const btn of document.querySelectorAll('nav button')) {
   };
 }
 async function request(payload) {
-  const response = await fetch(
-    '/api/products',
-    payload
-      ? {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        }
-      : {},
-  );
-  const body = await response.json();
-  if (!response.ok) throw Error(body.error || 'Conexiune refuzată.');
+  const body = await api('products', payload);
   data = body;
 }
 form.onsubmit = async (event) => {
@@ -159,7 +149,7 @@ try {
   }
   $('#add').disabled = false;
   $('nav button').click();
-  $('#connection').textContent = 'Bază de date locală';
+  $('#connection').textContent = connection;
   $('#connection').className = 'online';
 } catch (e) {
   $('#connection').textContent = 'Eroare de conectare';

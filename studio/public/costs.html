@@ -42,6 +42,27 @@
         </div>
         <button id="export">↓ Exportă CSV</button>
       </div>
+      <div class="panel library">
+        <div class="savebar">
+          <label
+            >Nume simulare<input id="scenario" maxlength="100" placeholder="Ex. Sfera · PLA alb"
+          /></label>
+          <button class="primary" id="store">Salvează</button>
+          <button id="copy" hidden>Salvează o copie</button>
+          <button id="fresh">＋ Simulare nouă</button>
+        </div>
+        <p id="notice" role="status"></p>
+        <details id="library">
+          <summary>Simulări salvate</summary>
+          <p>
+            Bifează cel puțin două simulări pentru comparație. Prețurile salvate rămân fixe până
+            alegi din nou materialul.
+          </p>
+          <button id="reload">Actualizează lista</button>
+          <div id="saved"></div>
+          <div id="compare"></div>
+        </details>
+      </div>
       <div class="layout">
         <div class="stack">
           <section class="panel">
@@ -83,7 +104,7 @@
           <div id="breakdown"></div>
           <p id="missing"></p>
           <p>
-            Lasă gol ce nu cunoști. Introdu 0 doar pentru costuri nule. Simularea se pierde la
+            Lasă gol ce nu cunoști. Introdu 0 doar pentru costuri nule. Salvează înainte de
             reîncărcare.
           </p>
         </aside>

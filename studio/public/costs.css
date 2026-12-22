@@ -139,3 +139,73 @@ h3 {
     flex-wrap: nowrap;
   }
 }
+.library {
+  margin-bottom: 20px;
+}
+.savebar,
+#saved > div {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.savebar label {
+  flex: 1;
+  min-width: 190px;
+  margin: 0;
+}
+.library summary {
+  cursor: pointer;
+  font-weight: 650;
+  margin-top: 12px;
+}
+#reload {
+  margin: 12px 0;
+}
+#saved > div {
+  align-items: center;
+  border-top: 1px solid #eee;
+  padding: 10px 0;
+}
+#saved label {
+  flex-direction: row;
+  align-items: center;
+  justify-content: start;
+  flex: 1;
+  min-width: 130px;
+  margin: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#saved input {
+  width: auto;
+  accent-color: #416753;
+}
+#saved b {
+  font-size: 14px;
+}
+#compare {
+  overflow: auto;
+}
+#compare table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 16px;
+}
+#compare th,
+#compare td {
+  padding: 10px;
+  text-align: right;
+  min-width: 160px;
+  overflow-wrap: anywhere;
+}
+#compare th {
+  text-align: left;
+}
+#compare tr:nth-child(odd) {
+  background: #f6f4ee;
+}
+#compare tr:nth-child(2) {
+  font-weight: 750;
+  color: #315943;
+}

@@ -1,6 +1,7 @@
+import { api, connection } from './api.js';
 import { estimate, fields, rate } from './estimate.mjs';
 const $ = (s) => document.querySelector(s),
-  form = $('form'),
+  form = $('dialog form'),
   dialog = $('dialog');
 const format = (n) =>
   n === null
@@ -93,16 +94,9 @@ function editor(m) {
   dialog.showModal();
 }
 async function request(m) {
-  const res = await fetch(
-    '/api/materials',
-    m
-      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) }
-      : {},
-  );
-  const data = await res.json();
-  if (!res.ok) throw Error(data.error || 'Conexiune refuzată.');
+  const data = await api('materials', m);
   materials = data.materials;
-  for (const line of lines) fill(line.select);
+  for (const line of lines) fill(line.select, line.snapshot);
   calculate();
   display();
 }
@@ -142,9 +136,10 @@ function number(max = 1e8) {
 function read(input) {
   return input.validity.valid && input.value !== '' ? input.valueAsNumber : null;
 }
-function fill(select) {
+function fill(select, snapshot) {
   const value = select.value;
   select.replaceChildren(new Option('Preț manual', ''));
+  if (snapshot) select.add(new Option('Salvat · ' + title(snapshot), 'saved'));
   for (const m of materials)
     if (!m.archived || String(m.id) === value)
       select.add(
@@ -203,14 +198,17 @@ const labels = {
   commission: 'Comision',
   contribution: 'Contribuție înainte de reclame',
 };
-let csv;
+let csv, draft;
 function calculate() {
   csv = [
-    ['Scenariu LUMIS', new Date().toISOString(), 'RON'],
+    ['Scenariu LUMIS', new Date().toISOString(), 'RON', $('#scenario').value],
     ['Material', 'Masă (g)', 'Lei/kg', 'Sursă', 'Data prețului', 'TVA', 'Lei/rolă', 'Rolă (g)'],
   ];
   const usage = lines.map((l) => {
-    const m = materials.find((m) => String(m.id) === l.select.value);
+    const m =
+      l.select.value === 'saved'
+        ? l.snapshot
+        : materials.find((m) => String(m.id) === l.select.value);
     l.kg.readOnly = !!m;
     if (m) l.kg.value = rate(m) === null ? '' : Number(rate(m).toFixed(6));
     else if (l.previous) l.kg.value = '';
@@ -228,10 +226,11 @@ function calculate() {
       m?.bani == null ? null : m.bani / 100,
       m?.grams,
     ]);
-    return { grams, kg };
+    return { grams, kg, material: m ?? null };
   });
   const v = Object.fromEntries(Object.entries(inputs).map(([k, input]) => [k, read(input)]));
   const r = estimate(usage, v);
+  draft = { lines: usage, values: v, name: $('#scenario').value.trim() };
   lines.forEach((l, i) => {
     l.note.textContent = [
       l.previous?.vat === 'Necunoscut' ? 'TVA necunoscut' : l.previous?.vat,
@@ -268,12 +267,162 @@ function calculate() {
   csv.push([], ['Date lipsă', ...missing]);
 }
 $('#simulator').oninput = calculate;
-$('#reset').onclick = () => {
-  for (const i of Object.values(inputs)) i.value = '';
+let saved = [],
+  current = null,
+  baseline,
+  selection = new Set();
+const notice = $('#notice');
+function load(s) {
+  if (baseline !== JSON.stringify(draft) && !confirm('Renunți la modificările nesalvate?')) return;
+  current = s;
+  $('#scenario').value = s?.name ?? '';
+  $('#store').textContent = s ? 'Actualizează' : 'Salvează';
+  $('#copy').hidden = !s;
+  for (const [key, input] of Object.entries(inputs)) input.value = s?.values[key] ?? '';
   lines.length = 0;
   $('#lines').replaceChildren();
-  addLine();
-};
+  for (const entry of s?.lines ?? [{}]) {
+    const l = addLine();
+    l.grams.value = entry.grams ?? '';
+    if (entry.material) {
+      l.snapshot = entry.material;
+      fill(l.select, l.snapshot);
+      l.select.value = 'saved';
+    } else l.kg.value = entry.kg ?? '';
+  }
+  calculate();
+  baseline = JSON.stringify(draft);
+  notice.textContent = s ? 'Simulare deschisă · ' + s.name : '';
+  $('#library').open = false;
+}
+$('#fresh').onclick = $('#reset').onclick = () => load(null);
+function compare() {
+  const chosen = saved.filter((s) => selection.has(s.id));
+  const box = $('#compare');
+  box.replaceChildren();
+  if (chosen.length < 2) return;
+  const table = el('table');
+  function row(title, cells) {
+    const tr = el('tr');
+    tr.append(el('th', title), ...cells.map((c) => el('td', c)));
+    table.append(tr);
+  }
+  row(
+    'Simulare',
+    chosen.map((s) => s.name + ' #' + s.id),
+  );
+  const results = chosen.map((s) => estimate(s.lines, s.values));
+  for (const k of [
+    'production',
+    'contribution',
+    'margin',
+    'filament',
+    'machine',
+    'printed',
+    'assembly',
+    'commission',
+  ]) {
+    row(
+      labels[k],
+      results.map((r) => (k === 'margin' ? format(r[k]) : money(r[k]))),
+    );
+  }
+  row(
+    'Materiale',
+    chosen.map((s) =>
+      s.lines
+        .map(
+          (l) =>
+            (l.material ? title(l.material) : 'Manual') +
+            ' · ' +
+            format(l.grams) +
+            ' g × ' +
+            format(l.kg) +
+            ' lei/kg',
+        )
+        .join(' / '),
+    ),
+  );
+  for (const [key, name] of Object.entries(fields))
+    row(
+      name,
+      chosen.map((s) => format(s.values[key])),
+    );
+  box.append(table);
+}
+function renderSaved() {
+  $('#library summary').textContent = 'Simulări salvate (' + saved.length + ')';
+  const list = $('#saved');
+  list.replaceChildren();
+  for (const s of saved) {
+    const row = el('div'),
+      pick = el('input'),
+      open = el('button', 'Deschide');
+    pick.type = 'checkbox';
+    pick.checked = selection.has(s.id);
+    pick.onchange = () => {
+      if (pick.checked) selection.add(s.id);
+      else selection.delete(s.id);
+      compare();
+    };
+    const name = el('label');
+    name.append(pick, el('span', s.name + ' #' + s.id));
+    open.onclick = () => load(s);
+    row.append(
+      name,
+      el('small', new Date(s.updated).toLocaleString('ro-RO')),
+      el('b', money(estimate(s.lines, s.values).production)),
+      open,
+    );
+    list.append(row);
+  }
+  compare();
+}
+async function refresh() {
+  try {
+    saved = (await api('simulations')).simulations;
+    renderSaved();
+  } catch (e) {
+    notice.textContent = e.message;
+  }
+}
+$('#reload').onclick = refresh;
+async function persist(copy) {
+  calculate();
+  for (const i of document.querySelectorAll('#simulator input[type=number]'))
+    if (!i.reportValidity()) return;
+  if (!draft.name) {
+    notice.textContent = 'Completează numele simulării.';
+    $('#scenario').focus();
+    return;
+  }
+  const payload = { ...draft };
+  const previous = JSON.stringify(draft);
+  if (current && !copy) {
+    payload.id = current.id;
+    payload.revision = current.revision;
+  }
+  if (copy && payload.name === current.name) payload.name = payload.name.slice(0, 90) + ' (copie)';
+  $('#store').disabled = $('#copy').disabled = true;
+  try {
+    const result = await api('simulations', payload);
+    saved = result.simulations;
+    const s = saved.find((item) => item.id === result.id);
+    if (previous === JSON.stringify(draft)) {
+      baseline = previous;
+      load(s);
+    } else if (current?.id === s.id) current = s;
+    renderSaved();
+    notice.textContent = 'Salvat · ' + s.name + ' #' + s.id;
+  } catch (e) {
+    notice.textContent = e.message;
+  } finally {
+    $('#store').disabled = $('#copy').disabled = false;
+  }
+}
+$('#store').onclick = () => persist(false);
+$('#copy').onclick = () => persist(true);
+
 $('#export').onclick = () => {
   calculate();
   const cell = (x) => {
@@ -296,7 +445,9 @@ page();
 addLine();
 try {
   await request();
-  $('#connection').textContent = 'Bază de date locală';
+  baseline = JSON.stringify(draft);
+  await refresh();
+  $('#connection').textContent = connection;
   $('#connection').className = 'online';
   $('#add').disabled = false;
 } catch {

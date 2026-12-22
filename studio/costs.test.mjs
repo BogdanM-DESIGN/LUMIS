@@ -81,3 +81,35 @@ test('material records persist, archive and reject invalid or stale writes', (t)
     { ...spool, id, archived: 1, bani: null, revision: 2 },
   );
 });
+
+test('saved simulation preserves a material quote, drafts, copies and revision checks', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-'));
+  const file = join(dir, 'test.sqlite');
+  let db = openStore(file);
+  t.after(() => {
+    db.close();
+    rmSync(dir, { recursive: true });
+  });
+  db.saveMaterial(spool);
+  const material = db.materials()[0];
+  const scenario = {
+    name: 'Simulation A',
+    values: { ...values, sale: null },
+    lines: [{ grams: 100, material }],
+  };
+  const id = db.saveSimulation(scenario);
+  db.saveMaterial({ ...material, bani: 12000 });
+  db.close();
+  db = openStore(file);
+  const stored = db.simulations()[0];
+  assert.equal(stored.id, id);
+  assert.equal(stored.lines[0].kg, 80);
+  assert.equal(stored.values.sale, null);
+  assert.equal(estimate(stored.lines, stored.values).production, 37);
+  db.saveSimulation({ ...stored, name: 'Edited' });
+  assert.throws(() => db.saveSimulation(stored), Invalid);
+  db.saveSimulation({ ...scenario, name: 'B' });
+  assert.equal(db.simulations().length, 2);
+  for (const patch of [{ name: '' }, { lines: [] }, { values: { ...values, reject: 100 } }])
+    assert.throws(() => db.saveSimulation({ ...scenario, ...patch }), Invalid);
+});

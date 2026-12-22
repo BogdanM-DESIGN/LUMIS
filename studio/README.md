@@ -1,5 +1,9 @@
 # LUMIS Studio
 
+For the shared Supabase and Cloudflare app follow [SETUP.md](SETUP.md).
+
+## Local offline mode
+
 From the repository root, use Node.js 24+ with built-in SQLite. No package install is required.
 
 ```sh
@@ -23,7 +27,7 @@ Changing branches can remove the Studio code or referenced assets. Stop the serv
 
 Open /costs.html#materials to enter filament spools or /costs.html#simulator for a manual scenario. Material records share the local SQLite file with products. Record net filament mass, price in RON, source, date and VAT basis. Use separate records for new quotes if preserving old prices matters. Archive old records to hide them from new selections. No stock is deducted.
 
-The simulator models one finished unit. Blank means unknown. Enter zero explicitly where applicable. CSV exports are snapshots of inputs and results. Scenarios live only in the open page and are lost on reload. No storefront changes are made.
+The simulator models one finished unit. Blank means unknown. Enter zero explicitly where applicable. CSV exports are snapshots of inputs and results. Save a named draft to persist it. Open Simulări salvate to edit or compare selected scenarios. Saved prices are snapshots. Select a current material to adopt a new quote. No storefront changes are made.
 
 - Filament = sum of grams used × spool price / net spool grams, including support and purge.
 - Print = (filament + hours × all-inclusive printer rate) / (1 − reject percentage / 100). Each failed attempt consumes a full print. Keep one-off development expenses separate.
@@ -31,4 +35,4 @@ The simulator models one finished unit. Blank means unknown. Enter zero explicit
 - Gross margin (%) = 100 × (net revenue − production) / net revenue, undefined at zero revenue.
 - Contribution before advertising = net revenue × (1 − commission percentage / 100) − production − seller shipping. Excludes unallocated overhead and taxes. Use consistent VAT treatment and supply net revenue directly.
 
-Test all Studio modules with `node --test studio/*.test.mjs`.
+Test all Studio modules with `cd studio && npm ci && npm test`.
