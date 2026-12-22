@@ -4,6 +4,12 @@
 
 Lămpi decorative printate 3D: site de prezentare cu configurator și fișierele pentru lampa reală, din aceeași sursă.
 
+## Primul prototip: Twist V1 (`claude/lumis-twist-v1`, 22 decembrie 2026)
+
+- **[Descarcă tot pachetul](livrare/LUMIS_Twist_V1.zip?raw=true)** (47 MB): proiecte Bambu Studio pentru P2S cu setările incluse, piesele STL, fișierul Blender și ghidul în PDF.
+- [Ghidul și piesele, una câte una](prototip-v1-twist/). Se printează întâi `1-test-guler-alb.3mf` și `2-test-soclu-negru.3mf`.
+- Nimic nu a fost printat încă: timpii, greutățile și lumina sunt calculate.
+
 ## Ce e nou: lustre și design luminos (`claude/lumis-v4`, 21 decembrie 2026)
 
 - Lustre LUMIS: sferele Twist, Ribbed și Wave (Ø 20,5 cm) și Trio (3 sfere pe o rozetă). Fișiere de print în `LUMIS/lampa/print/lustra/`, generate de `LUMIS/lampa/lustra.py`; ghid în `LUMIS/lampa/GHID-LUSTRA.md`. Nimic nu a fost printat.
@@ -25,6 +31,7 @@ Lămpi decorative printate 3D: site de prezentare cu configurator și fișierele
 |---|---|
 | [`LUMIS/`](LUMIS/) | **sursa principală**: site-ul, generatorul de piese, fișierele de print, testele și documentația. Începe cu [`LUMIS/README.md`](LUMIS/README.md). |
 | [`LUMIS/lampa/`](LUMIS/lampa/) | lampa reală: `spec.json` (dimensiunile), generatorul, fișierele 3MF gata de print și [ghidul de print și asamblare](LUMIS/lampa/GHID-PRINT.md) |
+| [`prototip-v1-twist/`](prototip-v1-twist/) | primul prototip: veioza Twist refăcută pentru print, cu ghid și script Blender |
 | [`LUMIS/VERIFICARE.md`](LUMIS/VERIFICARE.md) | ce a fost verificat și ce nu |
 | [`LUMIS/docs/`](LUMIS/docs/) | lista de fotografii reale de făcut, ciornele juridice (de verificat de un avocat) și randările soclurilor |
 | `LUMIS-deschide.html` | tot site-ul într-un singur fișier, pentru prezentare: se deschide cu dublu-clic într-un browser |
