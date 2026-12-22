@@ -171,7 +171,7 @@ def masa(shape):
     D.twigs(tx + 0.86, ty + 0.20, th + 0.18, n=6, h=0.52, seed=12, lean=0.40, buds=paint('#8A5B3A', 0.8, 0.5))
     # against the wall: an open shelf with what a kitchen collects
     model('shelf.display-oak', -2.28, -0.20, 0, rot=180, look=tune(sat=0.8, val=0.55))
-    D.framed('art.frame-landscape', 1.92, -0.02, 1.30, 0.60, 0.345, 'winter_lake_01_2k', (0.50, 0.66, 0.44, 0.64))
+    D.framed('art.frame-landscape', 1.92, -0.02, 1.30, 0.632, 0.362, 'winter_lake_01_2k', (0.50, 0.66, 0.44, 0.64))
 
     lamps = []
     for (px, py, dz), kind, sp in zip(((-0.062, -0.036, 0.480), (0.062, -0.036, 0.240), (0.0, 0.072, 0.0)), ('ribbed', 'twist', 'wave'), (0.2, 0.9, 0.4)):
@@ -401,7 +401,7 @@ def c_sfera_twist(shape):
 @room(dusk=25.0, lamp=8.0, mix=0.45)
 def c_sfera_ribbed(shape):
     corner('#7A5648')
-    D.framed('art.frame-landscape', -0.62, -0.02, 1.52, 0.60, 0.345, 'winter_lake_01_2k', (0.50, 0.66, 0.44, 0.64))
+    D.framed('art.frame-landscape', -0.62, -0.02, 1.52, 0.632, 0.362, 'winter_lake_01_2k', (0.50, 0.66, 0.44, 0.64))
     w = top_wood('floor.oak', size=1.2, sat=0.85, val=0.5, name='raft-ribbed')
     block((2.4, 0.24, 0.036), (0.5, -0.13, 1.06), w, 0.004)
     D.shelf_books(0.28, 0.86, -0.13, 1.078, seed=11)

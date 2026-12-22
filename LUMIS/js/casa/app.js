@@ -9,7 +9,7 @@ const doc = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const q = new URLSearchParams(location.search);
 const house = { current: null };            // filled when the live pictures are ready; everything else works without it
-const small = Math.min(innerWidth, innerHeight) < 600 || (navigator.deviceMemory || 8) <= 4;
+const small = Math.min(innerWidth, innerHeight) < 600 || (navigator.deviceMemory || 8) <= 4 || !!navigator.connection?.saveData;
 
 const setStage = (on) => document.getElementById('stage').classList.toggle('dim', !on);
 let cord = null, current = null, idle = 0;

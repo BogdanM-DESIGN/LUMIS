@@ -469,7 +469,7 @@ exec(open(os.path.join(HERE, 'camere.py'), encoding='utf-8').read())
 
 # ----------------------------------------------------------------------------- render, develop
 
-def render(name, shape, size, samples, noise, crop=None):
+def render(name, shape, size, samples, noise, crop=None, patch=None):
     w, h = SHAPES[shape]
     k = (size / w) if size else 1.0
     start(round(w * k), round(h * k))
@@ -488,9 +488,21 @@ def render(name, shape, size, samples, noise, crop=None):
     if crop:                                          # a detail at full size, to be looked at pixel by pixel
         r.use_border = r.use_crop_to_border = True
         r.border_min_x, r.border_max_x, r.border_max_y, r.border_min_y = crop[0], crop[1], 1 - crop[2], 1 - crop[3]
+    import json
+    if patch:                                         # render again only this part of a finished picture
+        px = [round(patch[0] * w), round(patch[1] * w), round(patch[2] * h), round(patch[3] * h)]
+        r.use_border = r.use_crop_to_border = True
+        r.border_min_x, r.border_max_x = (px[0] + 0.01) / w, (px[1] + 0.01) / w
+        r.border_max_y, r.border_min_y = 1 - (px[2] - 0.01) / h, 1 - (px[3] - 0.01) / h
+        i = 1
+        while os.path.exists(os.path.join(OUT, f'{name}-{shape}-petic{i}.exr')):
+            i += 1
+        r.filepath = os.path.join(OUT, f'{name}-{shape}-petic{i}.exr')
+        json.dump(px, open(os.path.join(OUT, f'{name}-{shape}-petic{i}.json'), 'w'))
+        bpy.ops.render.render(write_still=True)
+        return
     t1 = time.time()
     bpy.ops.render.render(write_still=True)
-    import json
     from bpy_extras.object_utils import world_to_camera_view
     spots = {}
     for k, p in (info or {}).items():
@@ -505,7 +517,8 @@ def main():
     ap.add_argument('names', nargs='*')
     ap.add_argument('--shape', default='landscape')
     ap.add_argument('--size', type=int, default=0, help='width in pixels for a draft')
-    ap.add_argument('--samples', type=int, default=160)
+    ap.add_argument('--patch', default='', help='x0,x1,y0,y1: render only this part again and lay it over the finished picture')
+    ap.add_argument('--samples', type=int, default=72)
     ap.add_argument('--noise', type=float, default=0.02)
     ap.add_argument('--develop', action='store_true')
     ap.add_argument('--crop', default='', help='x0,x1,y0,y1 in fractions of the frame, from the top left')
@@ -518,7 +531,8 @@ def main():
     for n in a.names:
         for s in a.shape.split(','):
             if not a.develop:
-                render(n, s, a.size, a.samples, a.noise, [float(v) for v in a.crop.split(',')] if a.crop else None)
+                render(n, s, a.size, a.samples, a.noise, [float(v) for v in a.crop.split(',')] if a.crop else None,
+                       [float(v) for v in a.patch.split(',')] if a.patch else None)
             developare.develop(n, s + ('-detaliu' if a.crop else ''), LOOKS.get(n, {}), web=not a.size and not a.crop)
 
 

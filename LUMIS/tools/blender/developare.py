@@ -3,6 +3,7 @@ picture of the set the same way, and write the web files.
 
 "stins" = the evening alone; "aprins" = the evening plus the lamp, same exposure, same white balance.
 """
+import glob
 import json
 import os
 
@@ -22,8 +23,17 @@ def read(path, groups=()):
         ch.update(p.channels)
     get = lambda n, c: np.stack([np.asarray(ch[f'ViewLayer.{n}.{x}'].pixels, np.float32) for x in c], -1)
     lamps = [get(f'Combined_{g}', 'RGB') for g in groups] or [get('Combined_lamp', 'RGB')]
-    return (get('Combined_seara', 'RGB'), lamps, get('Denoising Albedo', 'RGB'), get('Denoising Normal', 'XYZ'),
-            get('Depth', 'Z')[..., 0])
+    out = [get('Combined_seara', 'RGB'), lamps, get('Denoising Albedo', 'RGB'), get('Denoising Normal', 'XYZ'), get('Depth', 'Z')[..., 0]]
+    if 'petic' not in path:                       # parts that were rendered again
+        for q in sorted(glob.glob(path[:-4] + '-petic*.exr')):
+            x0, x1, y0, y1 = json.load(open(q[:-4] + '.json'))
+            p = read(q, groups)
+            assert p[0].shape[:2] == (y1 - y0, x1 - x0), (q, p[0].shape, (y1 - y0, x1 - x0))
+            for i in (0, 2, 3, 4):
+                out[i][y0:y1, x0:x1] = p[i]
+            for a, b in zip(out[1], p[1]):
+                a[y0:y1, x0:x1] = b
+    return tuple(out)
 
 
 _dn = None
