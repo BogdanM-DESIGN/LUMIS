@@ -8,7 +8,7 @@ import os
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Euler, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CC0 = os.path.join(HERE, 'out', 'cc0')
@@ -81,7 +81,7 @@ class Nodes:
             if hasattr(v, 'links'):
                 self.link(v, s)
             else:
-                s.default_value = (*v, 1) if isinstance(v, tuple) and len(v) == 3 else v
+                s.default_value = (*v, 1) if s.type == 'RGBA' and len(v) == 3 else v
         return b
 
     def finish(self, shader):
@@ -123,7 +123,7 @@ def scan(id, size, tint=None, amount=1.0, rough=None, bump=0.4, box=False, rot=0
         n = Nodes(key)
         v = coords(n, size, box, rot)
         if id.startswith('acg:'):
-            d = os.path.join(ACG, id[4:])
+            d = os.path.join(ACG, id[4:] + '_2K')
             P = {k: f'{d}_{s}.jpg' for k, s in (('base', 'Color'), ('normal', 'Normal'), ('orm', 'Roughness'))}
         else:
             P = {k: os.path.join(CC0, 'tex', f'{id}-{k}.png') for k in ('base', 'normal', 'orm')}
@@ -571,7 +571,7 @@ def _liquid(name, c):
 
 
 def tumbler(x, y, z, water=0.6, r=0.034, h=0.095):
-    g = glass('sticla-pahar', (0.96, 0.98, 0.98), thin=False)
+    g = glass('sticla-pahar', (0.93, 0.955, 0.955))
     lathe([(0, 0), (r * 0.86, 0), (r * 0.9, 0.002), (r, h - 0.001), (r - 0.0008, h), (r - 0.0016, h - 0.001), (r * 0.9 - 0.0018, 0.008), (0, 0.007)], g, (x, y, z))
     if water:
         w = h * water
@@ -601,9 +601,26 @@ def volumes(x, y, z, picks, tints, rot=0.0, seed=1):
         o = bpy.data.objects.new('carte', d)
         bpy.context.scene.collection.objects.link(o)
         o.location = (x + rng.uniform(-0.008, 0.008), y + rng.uniform(-0.008, 0.008), top + th / 2)
-        o.rotation_euler = (0, 0, rot + rng.uniform(-0.12, 0.12))
+        o.rotation_euler = (0, 0, rot + rng.uniform(-0.12, 0.12) + (math.pi if k % 2 else 0))
         top += th
     return top
+
+
+def napkin(x, y, z, m, table, size=0.36, rot=0.5, seed=0, lift=0.10):
+    """A linen napkin dropped on the table: it keeps the creases of its fold and of the hand."""
+    n = 48
+    ob = sheet(size, size, n, n, m, 'servet')
+    rng = np.random.default_rng(seed)
+    co = np.array([v.co[:] for v in ob.data.vertices])
+    a, b = co[:, 0] / size, co[:, 1] / size
+    k = rng.uniform(0, TAU, 6)
+    co[:, 2] = 0.5 * lift * (np.sin(5.3 * a + k[0]) * np.cos(4.1 * b + k[1]) + 0.6 * np.sin(9 * a - 6 * b + k[2]) + 0.35 * np.sin(13 * b + 8 * a + k[3])) * 0.35 + lift
+    co[:, 0] *= 0.70 + 0.09 * np.sin(6 * b + k[4]); co[:, 1] *= 0.76 + 0.09 * np.sin(5 * a + k[5])
+    c, s = math.cos(rot), math.sin(rot)
+    X = co[:, 0] * c - co[:, 1] * s + x; Y = co[:, 0] * s + co[:, 1] * c + y
+    ob.data.vertices.foreach_set('co', np.stack([X, Y, co[:, 2] + z], -1).astype(np.float32).ravel()); ob.data.update()
+    settle(ob, 34, [table], mass=0.12, bend=0.25, stiff=20, quality=8, selfc=True, dist=0.0022, air=1.0, friction=60)
+    return thicken(ob, 0.0011)
 
 
 def socket_plate(x, y, z, axis='y', m=None, n=1, face=-1):
@@ -621,7 +638,7 @@ def socket_plate(x, y, z, axis='y', m=None, n=1, face=-1):
             o = lathe([(0, 0.0), (0.0026, 0.0)], dark, (cx + s * 0.0095, y + face * 0.0121, z), 24); o.rotation_euler = (math.radians(90), 0, 0)
 
 
-def twigs(x, y, z, n=7, h=0.62, seed=0, m=None, lean=0.28, buds=None):
+def twigs(x, y, z, n=7, h=0.62, seed=0, m=None, lean=0.28, buds=None, r=0.0021):
     """Bare or budding branches, as cut in the garden."""
     rng = np.random.default_rng(seed)
     m = m or paint('#3A2A1E', 0.8, 0.8)
@@ -631,7 +648,7 @@ def twigs(x, y, z, n=7, h=0.62, seed=0, m=None, lean=0.28, buds=None):
 
         def grow(p, d, L, r, depth):
             pts, q = [], np.array(p, float)
-            k = max(4, int(L / 0.05))
+            k = max(4, min(26, int(L / 0.05)))
             for i in range(k + 1):
                 pts.append((*q, 1 - 0.65 * i / k))
                 d = d + rng.normal(0, 0.09, 3) + np.array([0, 0, 0.02]); d /= np.linalg.norm(d)
@@ -642,7 +659,7 @@ def twigs(x, y, z, n=7, h=0.62, seed=0, m=None, lean=0.28, buds=None):
                 if buds is not None and depth > 0 and rng.random() < 0.8:
                     b = bud(buds, rng); b.location = q; b.rotation_euler = tuple(rng.uniform(0, TAU, 3)); b.scale = (rng.uniform(0.7, 1.3),) * 3
             wire(pts, r, m, 'creanga')
-        grow((x + rng.normal(0, 0.006), y + rng.normal(0, 0.006), z), d, L, 0.0021, 0)
+        grow((x + rng.normal(0, 0.006), y + rng.normal(0, 0.006), z), d, L, r, 0)
 
 
 def bud(m, rng):
@@ -657,9 +674,12 @@ def bud(m, rng):
     return o
 
 
-def pear(x, y, z, m, tilt=0.2, rot=0.0, s=1.0):
+def pear(x, y, z, m, tilt=0.2, rot=0.0, s=1.0, rest=True):
     o = lathe(rounded([(0, 0.004), (0.012, 0), (0.030, 0.012), (0.036, 0.034), (0.027, 0.062), (0.015, 0.084), (0.009, 0.092), (0, 0.090)], 3), m, (x, y, z), 48)
     o.rotation_euler, o.scale = (tilt, 0, rot), (s, s * 0.97, s)
+    if rest:                                         # lying or standing: it touches what it lies on
+        bpy.context.view_layer.update()
+        o.location.z += z - min((o.matrix_world @ v.co).z for v in o.data.vertices) - 0.0006
     wire([(0, 0, 0.088), (0.002, 0, 0.098), (0.006, 0.001, 0.106)], 0.0013, paint('#3B2A1A', 0.8), 'codita').parent = o
     return o
 
@@ -677,3 +697,139 @@ def pear_skin():
         col = n.mix('MIX', n.math('MULTIPLY', spot, 0.55), col, (0.16, 0.08, 0.03))
         return n.finish(n.principled(Base_Color=col, Roughness=0.42, Subsurface_Weight=0.12, Subsurface_Radius=(0.008, 0.004, 0.001)))
     return once('para', make)
+
+
+def pillow(w, d, m, loc, rot=(0, 0, 0), puff=0.42, seed=0, frames=34):
+    """A real pillow case blown up and left to crease along its seams."""
+    n, k = 40, int(40 * d / w)
+    V, UV, F = [], [], []
+    for s in (1, -1):
+        for j in range(k + 1):
+            for i in range(n + 1):
+                a, b = i / n - 0.5, j / k - 0.5
+                edge = min(0.5 - abs(a), 0.5 - abs(b))
+                V.append((a * w, b * d, s * (0.012 * min(1, edge * 18)))); UV.append((a * w + (0.7 if s < 0 else 0), b * d))
+    m0 = (n + 1) * (k + 1)
+    for j in range(k):
+        for i in range(n):
+            q = j * (n + 1) + i
+            F.append((q, q + 1, q + n + 2, q + n + 1))
+            F.append((m0 + q, m0 + q + n + 1, m0 + q + n + 2, m0 + q + 1))
+    ob = mesh('perna', V, F, m, uv=UV)
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0004)
+    bm.to_mesh(ob.data); bm.free()
+    rng = np.random.default_rng(seed)
+    for v in ob.data.vertices:
+        v.co.z += rng.normal(0, 0.0022)
+    c = ob.modifiers.new('panza', 'CLOTH'); s = c.settings
+    s.quality, s.mass, s.use_pressure, s.uniform_pressure_force = 6, 0.25, True, puff * 9
+    s.tension_stiffness = s.compression_stiffness = 14; s.shear_stiffness, s.bending_stiffness = 4, 0.35
+    s.effector_weights.gravity = 0.0
+    s.shrink_min = -0.09
+    sc = bpy.context.scene
+    c.point_cache.frame_start, c.point_cache.frame_end, sc.frame_start, sc.frame_end = 1, frames, 1, frames
+    for f in range(1, frames + 1):
+        sc.frame_set(f)
+    apply(ob); sc.frame_set(1)
+    x = ob.modifiers.new('s', 'SUBSURF'); x.levels = x.render_levels = 1
+    apply(ob); ob.data.shade_smooth()
+    ob.location, ob.rotation_euler = loc, rot
+    return ob
+
+
+def bed_cover(x0, x1, y0, y1, z, m, body, drop=0.30, seed=0, frames=60, turn=0.30, bulge=0.17):
+    """A duvet thrown over the mattress: it falls over the sides and bunches up where somebody pushed it."""
+    rng = np.random.default_rng(seed)
+    w, d = x1 - x0 + 2 * drop, y1 - y0 + drop
+    nx, ny = int(w / 0.026), int(d / 0.026)
+    ob = sheet(w, d, nx, ny, m, 'plapuma')
+    co = np.array([v.co[:] for v in ob.data.vertices])
+    X, Y = co[:, 0] + (x0 + x1) / 2, co[:, 1] + (y0 + y1) / 2 - drop / 2
+    k = rng.uniform(0, TAU, 8)
+    wr = (np.sin(7 * X + 2.2 * np.sin(3 * Y + k[0]) + k[1]) + 0.7 * np.sin(11 * Y - 5 * X + k[2]) + 0.5 * np.sin(17 * X + 9 * Y + k[3]))
+    Z = z + 0.12 + bulge * 0.35 * wr
+    X += 0.02 * np.sin(6 * Y + k[4]); Y += 0.03 * np.sin(5 * X + k[5])
+    # pushed together a little, so there is cloth to spare for folds
+    X = (x0 + x1) / 2 + (X - (x0 + x1) / 2) * 0.90
+    Y = y1 - (y1 - Y) * (0.93 + 0.03 * np.sin(3.1 * X + k[6]))
+    ob.data.vertices.foreach_set('co', np.stack([X, Y, Z], -1).astype(np.float32).ravel()); ob.data.update()
+    settle(ob, frames, [body], mass=0.35, bend=1.4, stiff=16, quality=7, selfc=False, dist=0.006, air=1.5, friction=14)
+    t = ob.modifiers.new('t', 'SOLIDIFY'); t.thickness, t.offset = 0.022, 1
+    s = ob.modifiers.new('s', 'SUBSURF'); s.levels = s.render_levels = 1
+    apply(ob); ob.data.shade_smooth()
+    return ob
+
+
+def blanket(w, h, m, colliders, at, rot=(0, 0, 0), seed=0, frames=60, thick=0.004, n=60):
+    """A throw left over the arm or the back of a chair."""
+    ob = sheet(w, h, n, int(n * h / w), m, 'pled', jitter=0.001, seed=seed)
+    ob.data.transform(Euler(rot).to_matrix().to_4x4())
+    for v in ob.data.vertices:
+        v.co += Vector(at)
+    settle(ob, frames, colliders, mass=0.4, bend=1.2, stiff=16, quality=7, dist=0.006, air=1.2, friction=30)
+    return thicken(ob, thick)
+
+
+def one_mesh(obs, name='corp'):
+    """Copies of scanned parts joined into one hidden collider for the cloth."""
+    import bmesh
+    bm = bmesh.new()
+    bpy.context.view_layer.update()
+    for o in obs:
+        me = o.data.copy(); me.transform(o.matrix_world); bm.from_mesh(me); bpy.data.meshes.remove(me)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.hide_render = True
+    return ob
+
+
+def shelf_books(x0, x1, y, z, seed=0, tints=None, gap=0.0):
+    """A row of scanned volumes standing on a shelf, spines out, a few leaning."""
+    rng = np.random.default_rng(seed)
+    if 'decor.books' not in _lib:
+        model('decor.books', pick=[])
+    base = _lib['decor.books']
+    tints = tints or ['#7A3B2C', '#31475A', '#B9AB90', '#4C5A46', '#8C7A5A', '#2E2A28', '#A8762E', '#C9BFA9', '#5C2F2A']
+    x = x0
+    while x < x1 - 0.03:
+        d = base[int(rng.integers(len(base)))].copy()
+        co = np.empty(len(d.vertices) * 3, np.float32); d.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+        lo, hi = co.min(0), co.max(0)
+        s = np.array([rng.uniform(0.75, 1.5), rng.uniform(0.85, 1.05), rng.uniform(0.78, 1.08)])
+        co = (co - [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]]) * s
+        d.vertices.foreach_set('co', co.astype(np.float32).ravel()); d.update()
+        th = float((hi[0] - lo[0]) * s[0])
+        t = tints[int(rng.integers(len(tints)))]
+        key = f'carte-{t}'
+        if key not in _mat:
+            m = base[0].materials[0].copy(); tune(sat=0.0, val=2.4, tint=srgb(t))(m); _mat[key] = m
+        d.materials[0] = _mat[key]
+        o = bpy.data.objects.new('carte', d)
+        bpy.context.scene.collection.objects.link(o)
+        lean = 0.0 if rng.random() < 0.88 else rng.uniform(0.06, 0.16)
+        o.location, o.rotation_euler = (x + th / 2, y + rng.uniform(-0.012, 0.012), z), (0, lean, math.pi)
+        x += th + 0.0012 + (0.03 if lean else 0) + (gap if rng.random() < 0.15 else 0)
+
+
+def framed(id, x, y, z, w, h, photo, crop, rot=180):
+    """A scanned frame on the wall with a photograph of our own choice (CC0) behind its glass."""
+    model(id, x, y, z, rot=rot)
+    def make():
+        n = Nodes(f'foto-{photo}-{crop}')
+        c, mp, t = n.n('TexCoord'), n.n('Mapping'), n.n('TexImage')
+        t.image = image(os.path.join(CC0, 'hdri', photo + '.hdr'), True); t.image.colorspace_settings.name = 'Linear Rec.709'
+        mp.inputs['Location'].default_value = (crop[0], crop[2], 0)
+        mp.inputs['Scale'].default_value = (crop[1] - crop[0], crop[3] - crop[2], 1)
+        n.link(c.outputs['UV'], mp.inputs[0]); n.link(mp.outputs[0], t.inputs[0])
+        bw = n.n('RGBToBW'); n.link(t.outputs[0], bw.inputs[0])
+        v = n.math('MULTIPLY', n.math('POWER', bw.outputs[0], 1.25), 0.62)
+        g = n.n('CombineColor')
+        for i, k in enumerate((1.0, 0.95, 0.86)):
+            n.link(n.math('MINIMUM', n.math('MULTIPLY', v, k), 0.8), g.inputs[i])
+        return n.finish(n.principled(Base_Color=g.outputs[0], Roughness=0.12, Specular_IOR_Level=0.5))
+    m = once(f'foto-{photo}-{crop}', make)
+    zc = z + 0.25
+    mesh('foto', [(x - w / 2, y - 0.019, zc - h / 2), (x + w / 2, y - 0.019, zc - h / 2), (x + w / 2, y - 0.019, zc + h / 2), (x - w / 2, y - 0.019, zc + h / 2)], [(0, 1, 2, 3)], m, uv=[(0, 0), (1, 0), (1, 1), (0, 1)], smooth=False)
