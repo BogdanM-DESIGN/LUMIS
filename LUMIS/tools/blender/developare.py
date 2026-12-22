@@ -148,6 +148,11 @@ def manifest():
                 e['focus'] = [round(min(0.9, spots['lamp'][0] + 0.02), 3), dict(salon=0.35, masa=0.02, pat=0.62, citit=0.9).get(n, 0.5)]   # what an ultrawide window keeps
             elif n == 'noapte':
                 e['focus'] = [0.5, 0.58]
+                (cx, cz), lens, shift = {'landscape': ((-0.55, 2.40), 42, 0.071), 'portrait': ((2.05, 2.40), 53, 0.175)}[s]
+                d, m = 12.55, max(w, h)                       # the glass of the reading room's window, for the way out
+                px = lambda x: round(0.5 + (x - cx) * lens / 36 / d * m / w, 4)
+                py = lambda z: round(0.5 - ((z - cz) * lens / 36 / d - shift) * m / h, 4)
+                e['window'] = [px(2.55 + 0.10), py(0.92 + 1.62 - 0.10), px(2.55 + 1.12 - 0.10), py(0.92 + 0.10)]
             if n == 'salon':                                 # the pull cord hangs in this room, drawn over the picture
                 (cx, cy, cz), lens, shift = {'landscape': ((0.10, -3.60, 1.24), 40, -0.055), 'portrait': ((0.34, -4.30, 1.30), 50, -0.075)}[s]
                 kx, ky, kz = foto.KNOB[s]

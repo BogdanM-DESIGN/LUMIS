@@ -37,6 +37,9 @@ uniform float bMask, mixAB, evening, seed;
 uniform vec4 swing;               // angle, on/off, pivot x, pivot y
 uniform vec4 reg;                 // the region around the hanging lamp: x0, y0, w, h
 uniform float aspect;
+uniform vec4 iris;                // how one room gives way to the next, on the screen: centre, then radius and softness, or half a window
+uniform vec4 pane;                // the room seen through that window: its point in the middle, its scale, how far it has faded
+uniform vec2 way;                 // 0 fade, 1 the next lamp uncovers its room, 2 out through the window; width / height of the screen
 
 vec2 cam(vec2 q, vec4 c, sampler2D dep){
   vec2 u = c.yz + (q - c.yz) / c.x;
@@ -51,7 +54,8 @@ vec3 light(vec3 off, vec3 on, vec3 L){
   return max(off * evening + min(d, 0.) * min(L.r, 1.) + max(d, 0.) * L, 0.);
 }
 void main(){
-  vec2 qa = p * aWin.xy + aWin.zw, ua = cam(qa, aCam, aDep);
+  vec2 pa = way.x > 1.5 ? pane.xy + (p - iris.xy) / pane.z : p;
+  vec2 qa = pa * aWin.xy + aWin.zw, ua = cam(qa, aCam, aDep);
   vec3 off = texture(aOff, ua, -.5).rgb, on = texture(aOn, ua, -.5).rgb;
   vec3 c;
   if (swing.y > .5) {
@@ -80,9 +84,11 @@ void main(){
       L = bL[0] * w.x + bL[1] * w.y + bL[2] * w.z + bL[3] * w.w;
     }
     vec3 d = light(bo, bn, L);
-    // lit things stay longest while one room gives way to the next
-    float k = dot(c - d, vec3(.33)) * 2.4 * mixAB * (1. - mixAB), m = smoothstep(0., 1., clamp((mixAB - .5) * 1.7 + .5 - k, 0., 1.));
-    m = mixAB >= 1. ? 1. : m;
+    float m = mixAB;
+    if (way.x > 1.5) {                // the reading room stays behind its window while the house closes in around it
+      vec2 e = smoothstep(iris.zw + .0025, iris.zw - .0025, abs(p - iris.xy));
+      m = 1. - e.x * e.y * (1. - pane.w);
+    } else if (way.x > .5) m = smoothstep(0., 1., clamp((iris.z - length((p - iris.xy) * vec2(way.y, 1.))) / iris.w, 0., 1.));
     c = mix(c, d, m);
   }
   c = min(c, 1.);
@@ -175,15 +181,26 @@ export async function createPlates(canvas, { manifest, reduce = false, lite = fa
     const a = innerWidth / innerHeight, b = e.w / e.h, f = e.focus || [0.6, 0.35];
     return a > b ? [1, b / a, 0, (1 - b / a) * f[1]] : [a / b, 1, (1 - a / b) * f[0], 0];
   }
+  // Back out of the reading room: its window in the last picture starts as large as the screen and ends where it is.
+  // W: the window's middle in the picture; Z: enlargement; T: where W is now; all in picture coordinates.
+  function out(p) {
+    const e = manifest.noapte[shape], r = e.window || [0.8, 0.6, 0.9, 0.86], w = win(e), s = smooth(1 + p);
+    const W = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2], H = [(r[2] - r[0]) / 2, (r[3] - r[1]) / 2];
+    const Z = Math.exp(Math.log(Math.max(w[0] / H[0], w[1] / H[1]) * 0.515) * (1 - s));
+    const T = [0, 1].map((i) => {
+      const lo = w[2 + i], hi = lo + w[i], t = (lo + hi) / 2 + (W[i] - (lo + hi) / 2) * s;   // never past the edge of the picture
+      return Math.min(lo + W[i] * Z, Math.max(hi - (1 - W[i]) * Z, t));
+    });
+    return { s, W, Z, T, H, w };
+  }
   const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
   // p: -1 .. 0 while the room arrives, 0 at rest, 0 .. 1 while it is left. Lean in; the last picture pulls back.
   function camera(id, p, push) {
     const e = manifest[id][shape], c = e.camera || [0.55, 0.5];
     if (reduce) return [1, 0.5, 0.5, 0];
     if (id === 'noapte') {
-      // back out of the last window: it stays where it will be, the house closes in around it
-      const from = e.spots?.citit || c;
-      return [Math.exp(Math.log(5) * smooth(-p)) * (1 + 0.03 * push), from[0], from[1], 0];
+      const o = out(p), z = o.Z * (1 + 0.02 * push);
+      return z < 1.0005 ? [1, 0.5, 0.5, 0] : [z, (o.W[0] * z - o.T[0]) / (z - 1), (o.W[1] * z - o.T[1]) / (z - 1), 0];
     }
     const z = p < 0 ? 1.0 + 0.035 * smooth(1 + p) : 1.035 + 0.02 * push + 0.30 * smooth(p) ** 1.3;
     // at rest the picture is exactly the photograph; depth only bends it while the camera is moving through
@@ -218,6 +235,7 @@ export async function createPlates(canvas, { manifest, reduce = false, lite = fa
     bind(0, A.off); bind(1, A.on); bind(2, A.dep);
     const all = LAMPS.flatMap(lit);
     let mixAB = 0;
+    gl.uniform2f(u.way, 0, 1);
     if (A.id === 'noapte' || (B && B.id === 'noapte')) {
       const N = A.id === 'noapte' ? A : B;
       gl.uniform1f(u.bMask, 1); gl.uniform3fv(u.bL, all); bind(6, N.m1); bind(7, N.m2);
@@ -229,7 +247,20 @@ export async function createPlates(canvas, { manifest, reduce = false, lite = fa
         set(B, 'b', t - 1); bind(3, B.off); bind(4, B.on); bind(5, B.dep);
         if (B.id !== 'noapte') gl.uniform3fv(u.bL, [...lit(B.id), 0, 0, 0, 0, 0, 0, 0, 0, 0]);
         mixAB = Math.min(0.999, Math.max(0, (t - 0.18) / 0.64));
+        const a = innerWidth / innerHeight;
         if (reduce) mixAB = t;
+        else if (B.id === 'noapte') {
+          const o = out(t - 1), half = [o.Z * o.H[0] / o.w[0], o.Z * o.H[1] / o.w[1]], mid = [(o.T[0] - o.w[2]) / o.w[0], (o.T[1] - o.w[3]) / o.w[1]];
+          const full = Math.max(2 * half[0], 2 * half[1]), S = Math.min(1, full / 1.03), l = manifest.citit[shape].spots.lamp, wa = win(A.e);
+          const at = [0, 1].map((i) => { const h = Math.min(0.5, half[i] / S), x = (l[i] - wa[2 + i]) / wa[i]; return Math.min(1 - h, Math.max(h, x)); });
+          gl.uniform4fv(u.aCam, camera('citit', 0, 1));
+          mixAB = Math.max(1e-4, mixAB);
+          gl.uniform4f(u.iris, ...mid, ...half); gl.uniform4f(u.pane, ...at, S, smooth((o.s - 0.42) / 0.4)); gl.uniform2f(u.way, 2, a);
+        } else {
+          const l = spot(B.id, 'lamp'), x = l ? l.x / innerWidth : 0.6, y = l ? l.y / innerHeight : 0.4, soft = 0.42;
+          const far = Math.hypot(Math.max(x, 1 - x) * a, Math.max(y, 1 - y));
+          gl.uniform4f(u.iris, x, y, mixAB * (far + soft), soft); gl.uniform2f(u.way, 1, a);
+        }
       }
     }
     const S = A.id === 'salon' && A.swing;
