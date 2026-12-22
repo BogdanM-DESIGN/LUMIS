@@ -65,9 +65,6 @@ python tests/lamp-audit.py          # orientarea EXIF a litofaniei, controlul ne
 
 Testele Python cer Playwright pentru Python și Pillow; `CHROMIUM_PATH` poate indica un Chromium local. `lampa/overhang.py` iese cu codul 2 dacă o punte e mai lungă de 12 mm: piesa trebuie privită în slicer, nu e neapărat greșită.
 
-```
-```
-
 ## Ce se completează înainte de lansare
 
 - Prețuri: `price` în `data/catalog.js` (acum `null`, pagina afișează „Preț la lansare”).

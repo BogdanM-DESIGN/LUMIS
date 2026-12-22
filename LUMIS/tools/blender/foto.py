@@ -416,7 +416,7 @@ def shoot(pos, lens, focus, stop=4.0, yaw=0.0, shift=(0, 0), pitch=0.0):
 def casement(x0, x1, z0, z1, y, m, depth=0.09, handle=True, sashes=2):
     """A wooden window: frame, two sashes, glazing beads, handle, glass."""
     w, h = x1 - x0, z1 - z0
-    for cx, cz, sx, sz in ((x0 + 0.026, z0 + h / 2, 0.052, h), (x1 - 0.026, z0 + h / 2, 0.052, h), (x0 + w / 2, z0 + 0.026, w, 0.052), (x0 + w / 2, z1 - 0.026, w, 0.052)):
+    for cx, cz, sx, sz in ((x0 + 0.026, z0 + h / 2, 0.052, h), (x1 - 0.026, z0 + h / 2, 0.052, h), (x0 + w / 2, z0 + 0.026, w - 0.104, 0.052), (x0 + w / 2, z1 - 0.026, w - 0.104, 0.052)):
         block((sx, 0.07, sz), (cx, y, cz), m, 0.004)
     iw = (w - 0.10) / sashes
     for i in range(sashes):

@@ -302,6 +302,9 @@ def noapte(shape):
     walls = {'salon': '#36554A', 'masa': '#9C7A43', 'pat': '#5E3833', 'citit': '#344559'}
     place = {'salon': (0, 1), 'pat': (1, 1), 'masa': (0, 0), 'citit': (1, 0)}
     wood = top_wood('floor.oak', size=1.1, sat=0.85, val=0.5, name='masa-noapte')
+    # each lamp hangs or stands where the street sees it, in the middle of a pane and not behind the window bar
+    eye = -0.55 if shape == 'landscape' else 2.05
+    seen = lambda cx, dx, y: eye + (cx + dx - eye) * (12.4 + y) / 12.4
     for r, (i, k) in place.items():
         x0, z0 = WX[i], FL[k]
         GROUP['now'] = r
@@ -313,7 +316,7 @@ def noapte(shape):
         panel((a, 0.26, f + 0.001), (b - a, 0, 0), (0, d, 0), scan('floor.oak', 1.7, val=0.7))
         panel((a, 0.26 + d, f + h), (b - a, 0, 0), (0, -d, 0), paint('#DDD6C8', 0.88, 0.3))
         panel((b, 0.26, f), (a - b, 0, 0), (0, 0, h), paint('#CFC8BB', 0.9), [(b - x0 - WW, b - x0, 0.92, 0.92 + WH)])
-        reveal(x0, x0 + WW, z0, z0 + WH, 0, 0.12, brick)
+        reveal(x0, x0 + WW, z0, z0 + WH, 0, 0.12, brick); reveal(x0, x0 + WW, z0, z0 + WH, 0.12, 0.15, paint('#CFC8BB', 0.8))
         block((WW + 0.16, 0.18, 0.06), (cx, -0.03, z0 - 0.03), stone, 0.008)
         block((WW + 0.30, 0.03, 0.20), (cx, -0.010, z0 + WH + 0.10), stone, 0.006)
         casement(x0, x0 + WW, z0, z0 + WH, 0.17, paint('#D5CEC0', 0.45, 0.3), handle=False)
@@ -322,22 +325,22 @@ def noapte(shape):
         D.drapes(x0 - 0.16, x0 + 0.17, 0.36, f + 0.03, z0 + WH + 0.10, cl, folds=5, seed=s, frames=14)
         D.drapes(x0 + WW - 0.17, x0 + WW + 0.16, 0.36, f + 0.03, z0 + WH + 0.10, cl, folds=5, seed=s + 1, frames=14)
         if r == 'salon':
-            pendant('twist', cx + 0.06, 1.05, f + 1.55, f + h)
-            model('decor.vase-ceramic', cx - 0.30, 0.31, z0 + 0.0, rot=30, scale=0.6)
+            pendant('twist', seen(cx, -0.25, 1.05), 1.05, f + 1.55, f + h)
+            model('decor.vase-ceramic', cx + 0.26, 0.31, z0 + 0.0, rot=30, scale=0.6)
             model('chair.dining', cx - 0.25, 1.75, f, rot=165)
         elif r == 'masa':
             for (px, py, dz), kind, sp in zip(((-0.062, -0.036, 0.480), (0.062, -0.036, 0.240), (0.0, 0.072, 0.0)), ('ribbed', 'twist', 'wave'), (0.2, 0.9, 0.4)):
-                pendant(kind, cx - 0.05 + px, 1.15 + py, f + 1.36 + dz, f + h, watts=3.6, spin=sp, rose=False)
+                pendant(kind, seen(cx, -0.26, 1.15) + px, 1.15 + py, f + 1.36 + dz, f + h, watts=3.6, spin=sp, rose=False)
             block((1.5, 0.8, 0.04), (cx, 1.15, f + 0.735), wood, 0.006)
             model('chair.shell-stacking', cx - 0.32, 1.80, f, rot=184); model('chair.shell-stacking', cx + 0.34, 1.78, f, rot=172)
         elif r == 'pat':
-            block((0.6, 0.42, 0.04), (cx + 0.12, 0.62, f + 0.90), wood, 0.006)
-            table_lamp('twist', 'monolit', cx + 0.16, 0.60, f + 0.92, '#222120', 'lumina', watts=5.0)
-            D.volumes(cx - 0.06, 0.58, f + 0.92, (4, 9), ('#7A3B2C', '#B9AB90'), rot=1.4, seed=5)
+            block((0.7, 0.42, 0.04), (cx + 0.20, 0.62, f + 1.02), wood, 0.006)
+            table_lamp('twist', 'monolit', seen(cx, 0.26, 0.60), 0.60, f + 1.04, '#222120', 'lumina', watts=5.0)
+            D.volumes(cx - 0.02, 0.58, f + 1.04, (4, 9), ('#7A3B2C', '#B9AB90'), rot=1.4, seed=5)
             model('art.frame-portrait', cx - 0.10, 3.13, f + 1.05, rot=180)
         else:
             block((0.7, 0.42, 0.04), (cx, 0.62, f + 0.90), wood, 0.006)
-            table_lamp('litho', 'galet', cx - 0.16, 0.60, f + 0.92, '#E2DFD8', 'champagne', spin=-0.19, shine=1.2, watts=8.0)
+            table_lamp('litho', 'galet', seen(cx, -0.25, 0.60), 0.60, f + 0.92, '#E2DFD8', 'champagne', spin=-0.19, shine=1.2, watts=8.0)
             model('plant.table', cx + 0.22, 0.58, f + 0.92, rot=40)
             model('shelf.steel-frame', cx + 0.35, 2.85, f, rot=180)
             D.shelf_books(cx + 0.08, cx + 0.60, 2.88, f + 1.36, seed=4); D.shelf_books(cx + 0.08, cx + 0.52, 2.88, f + 0.92, seed=7)
@@ -355,7 +358,7 @@ def noapte(shape):
         shoot((-0.55, -12.4, 2.40), 42, (2.1, 0.3, 2.9), stop=2.8, shift=(0, 0.071))
     else:
         shoot((2.05, -12.4, 2.40), 55, (2.1, 0.3, 2.9), stop=2.8, shift=(0, 0.235))
-    return dict(salon=(WX[0] + WW / 2, 0.6, FL[1] + 0.8), pat=(WX[1] + WW / 2, 0.6, FL[1] + 0.3), masa=(WX[0] + WW / 2, 0.6, FL[0] + 0.7), citit=(WX[1] + WW / 2, 0.6, FL[0] + 0.3))
+    return dict(salon=(WX[0] + WW / 2, 0.0, FL[1] + 0.8), pat=(WX[1] + WW / 2, 0.0, FL[1] + 0.3), masa=(WX[0] + WW / 2, 0.0, FL[0] + 0.7), citit=(WX[1] + WW / 2 - 0.25, 0.0, FL[0] + 0.12))
 
 
 # ----------------------------------------------------------------------------- catalogue: one corner of a home per lamp
