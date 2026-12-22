@@ -14,7 +14,7 @@ Design record for the `redesign/light` branch. The previous site (light, shop la
   Trio; table lamps — Twist, Ribbed, Wave on three bases; Litofanie, a table lamp that carries the customer's photo.
   There are **no wall lamps and no floor lamps**, so the house has one room per category that exists.
 - **Models:** the real CAD code (`lampa/lustra.py`, `lampa/geom.py`, `lampa/litofanie.py`), mirrored in JS
-  (`js/pendant-geometry.js`, `js/geometry.js`). Every lamp in the house is generated from this geometry.
+  (`js/pendant-geometry.js`, `js/geometry.js`). Every lamp in the pictures is generated from this geometry.
 - **Photos:** none of printed lamps yet. Everything is a render and is labelled so.
 - **Cart and "checkout":** `js/cart.js` (localStorage) and the cart dialog, which exports the selection as text for a
   pre-launch request. There is no payment and none is added. Product sheets are dialogs with a direct link
@@ -23,8 +23,13 @@ Design record for the `redesign/light` branch. The previous site (light, shop la
 
 ## Concept
 
-One continuous house at blue hour, drawn on a fixed full-window canvas behind real HTML. Each LUMIS lamp lights its
-room and the page: the headline, the header and a warm pool on the page follow the lamp's projected position.
+A house at blue hour, seen in full-window photographs behind real HTML. Every photograph exists twice from the same
+camera: lamp off, lamp on. The visitor's switch, the pull cord and the dimmer relight the picture, and the same light
+travels over the headline. The lamps light the page.
+
+The first build of this branch was a real-time 3D house (three.js WebGPU, baked lightmaps). It is in the history up to
+`d59cec1`. It was replaced when the owner asked that every picture pass as a photograph: path-traced images with
+scanned furniture do, real-time rooms on a phone do not.
 
 ## Palette (taken from the rooms)
 
@@ -36,7 +41,7 @@ room and the page: the headline, the header and a warm pool on the page follow t
 | `--dim-2` | `#8494B8` | secondary text (5.6:1) |
 | `--lit` | `#FFEBCC` | text in lamplight |
 | `--brass` | `#D2A964` | details, focus on dark |
-| plaster | `#356B56` bottle green (hero), ochre and oxblood (later rooms) | rooms only |
+| plaster | bottle green `#36554A`, ochre `#80602F`, oxblood `#5E3833`, ink blue `#2F4A6B` | rooms only |
 
 ## Type
 
@@ -45,50 +50,44 @@ room and the page: the headline, the header and a warm pool on the page follow t
 - **Instrument Sans** (variable, OFL, self-hosted) for text and controls.
 - **Bodoni Moda** stays for the LUMIS wordmark only.
 
-## Rooms (in walking order)
+## Photographs
 
-All in one Blender file (`tools/blender/casa.py`), real scale, four rooms in a row joined by doorways.
+Rendered with Blender Cycles (`tools/blender/`). No photographs of real lamps exist yet; `docs/FOTOGRAFII.md` lists what
+to shoot. Rules for every picture:
 
-| k | id | room | lamp | link |
-|---|---|---|---|---|
-| 0 | `salon` | living room, bottle-green plaster, sideboard, French window | Sfera Twist with a pull cord | pendants |
-| 1 | `masa` | dining room, ochre plaster, oak table | Lustra Trio | `trio` |
-| 2 | `pat` | bedroom, oxblood plaster, linen bed | Twist table lamp | `twist` |
-| 3 | `citit` | reading corner, ink-blue plaster, armchair, books | Litofanie | `litofanie` |
-| 4 | `afara` | the house from the garden, at night | the four rooms, as the visitor left them | collection |
+- The lamp is the CAD mesh that gets printed (`lampa/geom.py`, `lampa/lustra.py`), in the default configuration of its
+  product sheet, never retouched. The light that leaves each shade is computed from the real wall and light source.
+- 35-85 mm lens, eye or table height, verticals vertical (lens shift), f/2.8-5.6.
+- Scanned CC0 furniture, plaster with trowel marks, books, a cup, a socket, a cable. Each room is a different home.
+- One grade for the whole set (`developare.py`): AgX film curve, cool shadows, warm lights, slight glare and grain.
+- A calm wall for the text. No dark overlay over a photograph.
+- Two frames: 2560 x 1440, and a separate 1200 x 2400 composition for phones. AVIF with WebP, several widths.
 
-After the walk: the light lab (`#lumina`, inside the third-to-fourth room break), the collection, the photo lamp,
-the workshop, the finale.
+| k | id | room | lamp |
+|---|---|---|---|
+| 0 | `salon` | dining corner, bottle-green plaster, round oak table by the window | Sfera Twist, pull cord |
+| 1 | `masa` | country kitchen, ochre plaster, long table, mismatched chairs | Lustra Trio |
+| 2 | `pat` | small bedroom, oxblood plaster, unmade linen bed | Twist |
+| 3 | `citit` | reading corner, ink-blue plaster, old armchair with a wool throw | Litofanie |
+| 4 | `noapte` | a brick house from across the street, four windows | the lamps the visitor switched on |
 
-## Light
+## Relighting in the browser
 
-Baked with Cycles, light only, for a **white** lamp: `dusk` (sky only) and `lamp` (that room's lamp only), plus
-`albedo` and `normal`. `tools/blender/export_house.py` denoises the two light bakes (OpenImageDenoise, guided by
-albedo and normals), multiplies them by the albedo and writes 8-bit WebP with a linear scale in `scene/house.json`.
-The browser adds them: `dusk + lamp × level × colour(K)`. So one bake serves every brightness and temperature.
+`js/casa/plates.js`, WebGL 2, no library, one draw call. In linear light: `off + (on - off) x level x colour(K)`. At
+level 1 the result is exactly the rendered photograph. A depth map gives a slow lean into the room while scrolling; one
+room dissolves into the next with the lit parts staying longest; the last picture pulls back out of the reading corner's
+window. In the first room the lamp is also a separate cut-out over a picture taken without it, so it sways when the cord
+is pulled.
 
-Live light, with real shadows, exists only where something moves: the hero pendant (it swings when the cord is
-pulled) and the light lab. Bloom and light shafts are restrained; ambient occlusion is in the bakes.
-
-**Not used, and why:** GLB with Meshopt and KTX2 textures. Their decoders are WebAssembly in workers, which the
-site's strict security policy (`script-src 'self'`) and the one-file version do not allow. Geometry is quantised
-buffers in JSON instead; maps are WebP with a half-size tier for phones.
-
-## Files
-
-- `js/casa/app.js` starts everything; `house.js` is the renderer; `rooms.js` the switches and the light on the page;
-  `cord.js`, `walk.js`, `dimmer.js`, `lab.js` one interaction each; `stills.js` the version without WebGL.
-- `data/scenes.json`: the camera path, three versions (portrait, laptop, ultrawide), Blender coordinates.
-- `tools/posters.py`: pictures of each room, taken from the live scene, used before 3D loads and without WebGL or JS.
-- `tools/blender/catalog.py`: the catalogue pictures, unlit and lit, same camera.
-- Address switches for checking: `?webgl` (skip WebGPU), `?no3d` (pictures only).
+The light lab (`lab.js`) puts a cut-out lamp and a rendered picture of its light on a photographed plaster wall, through
+the same film curve.
 
 ## Motion rules
 
-- One signature moment: the cord. The lamp warms 1800 → 2700 K in about a second and the light front crosses the
+- One signature moment: the cord. The lamp warms 1800 to 2700 K in about a second and the light front crosses the
   headline. If nobody touches the cord for 4 s, the lamp comes on by itself.
 - In the other rooms the lamp comes on after 1.3 s if the visitor has not used its switch. Lit lamps stay lit.
 - No fade-up on every section, no marquees, no cursor followers, no particles.
-- Reduced motion: no swing, no camera flight (crossfades instead), lamps switch without a ramp.
+- Reduced motion: no sway, no camera moves (crossfades instead), lamps switch without a ramp.
 - Nothing flashes: lamps ramp, never strobe.
 - Lenis softens only a mouse wheel; never on touch or with reduced motion. The page scroll is never captured.
