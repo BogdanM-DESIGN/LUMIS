@@ -75,6 +75,7 @@ html = re.sub(r' (?:srcset|sizes)="[^"]*"', '', html)
 html = re.sub(r'(foto/[\w-]+-(landscape|portrait|card)-(?:stins|aprins))-\d+\.webp', lambda m: f'{m.group(1)}-{KEEP[m.group(2)]}.webp', html)
 html = html.replace('<link rel="stylesheet" href="css/casa.css">', f'<style>\n{css}\n</style>')
 html = html.replace('<script src="js/start.js"></script>', f'<script>{(ROOT / "js" / "start.js").read_text(encoding="utf-8")}</script>')
+html = inline_assets(html)                  # before the scripts go in: the names inside LUMIS_FILES must stay names
 scripts = re.findall(r'<script type="module" src="(js/[\w./-]+)"></script>', html)
 if not scripts:
     raise SystemExit('no module scripts found')
@@ -84,7 +85,8 @@ for i, src in enumerate(scripts):
         boot = (f'<script type="importmap">{json.dumps({"imports": imports})}</script>\n'
                 f'<script>window.LUMIS_FILES={json.dumps(files)};for(const k in LUMIS_FILES)if(LUMIS_FILES[k][0]==="=")LUMIS_FILES[k]=LUMIS_FILES[LUMIS_FILES[k].slice(1)];</script>\n') + boot
     html = html.replace(f'<script type="module" src="{src}"></script>', boot)
-html = inline_assets(html)
+icon = base64.b64encode((ROOT / 'favicon.svg').read_bytes()).decode('ascii')
+html = html.replace('href="favicon.svg"', f'href="data:image/svg+xml;base64,{icon}"')
 left = re.findall(r'(?:src|href)="(?!data:|#|https?:|mailto:)[^"]+"', html)
 if left:
     raise SystemExit(f'unresolved references: {left[:5]}')
