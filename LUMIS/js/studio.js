@@ -99,7 +99,7 @@ function glowShell(mat) {
   return mat;
 }
 
-function environment(renderer) {
+export function environment(renderer) {
   const env = new THREE.Scene();
   const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, map: gradientTexture([[0, '#5d5650'], [0.5, '#b9b2a8'], [1, '#f4f1ec']]) }));
   env.add(sky);

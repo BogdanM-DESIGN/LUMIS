@@ -3,6 +3,7 @@
 // artistic preview, not a photometric simulation.
 import * as THREE from '../vendor/three.module.min.js';
 import { shadeSurface, PENDANT } from './pendant-geometry.js';
+import { environment } from './studio.js';
 
 const DAY_BG = 0x2A3754, NIGHT_BG = 0x12182A; // the same dusk as the page
 const LAYOUTS = {
@@ -26,6 +27,7 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
+  scene.environment = environment(renderer).texture;          // something for the ring to reflect
   const cam = new THREE.PerspectiveCamera(30, 1, 10, 20000);
   const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xE3D5C3, 1.1);
   const key = new THREE.DirectionalLight(0xFFF1DE, 2.2);
@@ -34,7 +36,7 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
   fill.position.set(900, 400, 800);
   scene.add(hemi, key, fill);
 
-  const pla = new THREE.MeshPhysicalMaterial({ color: 0xF1EDE6, roughness: 0.8, sheen: 0.5, sheenRoughness: 0.8, sheenColor: 0xffffff, side: THREE.DoubleSide });
+  const pla = new THREE.MeshPhysicalMaterial({ color: 0xF1EDE6, roughness: 0.8, sheen: 0.5, sheenRoughness: 0.8, sheenColor: 0xffffff, side: THREE.DoubleSide, envMapIntensity: 0 });
   const glow = { value: 0 };
   const glowTint = new THREE.Color(1.0, 0.69, 0.40);
   const tintU = { value: glowTint };
@@ -48,6 +50,10 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
   const collarMat = new THREE.MeshStandardMaterial({ color: 0xC9AE7C, roughness: 0.42, metalness: 0.55 });
   const cordMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.55 });
   const canopyMat = new THREE.MeshStandardMaterial({ color: 0xF4F1EC, roughness: 0.9 });
+
+  // the bought E27 lampholder of the cord set, as in the photographs
+  const holderMat = new THREE.MeshStandardMaterial({ color: 0x1B1A19, roughness: 0.45, envMapIntensity: 0.5 });
+  const holderGeo = new THREE.LatheGeometry([[0, 0], [20.5, 0], [20.5, 48], [19.6, 53], [16.5, 57], [8, 60], [0, 60]].map(([x, y]) => new THREE.Vector2(x, y)), 48);
 
   const geoCache = {};
   const shadeGeo = (kind, size = 'm') => {
@@ -92,6 +98,9 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
       const collar = new THREE.Mesh(collarGeo(state.size), collarMat);
       collar.position.y = h + PENDANT.collar.thickness / 2;
       g.add(collar);
+      const holder = new THREE.Mesh(holderGeo, holderMat);
+      holder.position.y = h;
+      g.add(holder);
       const len = ceiling - (y + h + PENDANT.collar.thickness);
       const cord = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, len, 12), cordMat);
       cord.position.y = h + PENDANT.collar.thickness + len / 2;
@@ -129,6 +138,10 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
     const metal = state.collar.toUpperCase() === '#C9AE7C';
     collarMat.metalness = metal ? 0.55 : 0;
     collarMat.roughness = metal ? 0.42 : 0.6;
+    // lit: the ring and the rosette take their light from the opening at the top of the shade, so their colour stays readable
+    [[collarMat, 0.55, 0.5], [canopyMat, 0.34, 0.35], [cordMat, 0.05, 0.4]].forEach(([m, k, e]) => {
+      m.envMapIntensity = on ? e * 0.5 : e; m.emissive.copy(m.color).multiply(glowTint); m.emissiveIntensity = on ? k * lv : 0;
+    });
   }
 
   function size() {
@@ -145,8 +158,8 @@ export function createPendantStudio(canvas, { reduceMotion = false } = {}) {
     // tall viewers show the whole drop up to the canopy; short ones (phones) frame the spheres
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     const px = canvas.clientHeight || 600;
-    const hi = px > 560 ? frame.ceiling + 20 : frame.lampsTop + 200;
-    const lo = -30 - (hi + 30) * Math.min(0.32, 105 / px);
+    const hi = px > 560 ? frame.ceiling + 20 : frame.lampsTop + 120, foot = px > 560 ? 105 : 128;       // foot: room for the controls
+    const lo = -hi * Math.min(0.5, foot / Math.max(1, px - foot));
     const cy = (hi + lo) / 2;
     const d = Math.max((hi - lo) / 2 / t, frame.width / 2 / (t * cam.aspect)) * 1.08;
     cam.position.set(0, cy + 30, d);
