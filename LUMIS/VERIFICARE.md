@@ -30,6 +30,8 @@ Actualizat: 22 decembrie 2026.
 - axe-core (WCAG 2.0–2.2 A și AA) pe pagină, pe fișele de produs și pe coș: nicio abatere.
 - Doar cu tastatura: șnurul, întrerupătoarele, laboratorul, colecția, fișa, „Adaugă în coș”, coșul, Escape înapoi la cardul de unde ai plecat.
 - Drumul până la ultimul pas dinainte de comandă. „Finalizează comanda” rămâne dezactivat intenționat; nu s-a trimis nicio comandă.
+- Deplasarea elementelor la încărcare (CLS): 0,0003 pe telefon, 0,0002 pe laptop. Când pagina stă pe loc și lampa nu se mai leagănă, nu se mai desenează nimic. LCP și INP pe o conexiune și un telefon reale **nu** au fost măsurate.
+- `LUMIS-deschide.html`, deschis din `file://`: pornește complet, fără erori.
 - Fără WebGL (`?no3d`), fără JavaScript și cu „mișcare redusă”: pagina rămâne completă.
 
 **Nu a fost verificat:** cadrele pe secundă pe un telefon sau laptop real (mediul de test nu are placă video, deci orice cifră de aici ar fi înșelătoare); Safari pe iPhone și Mac; Firefox; cititoare de ecran reale; culoarea pe un ecran calibrat.
