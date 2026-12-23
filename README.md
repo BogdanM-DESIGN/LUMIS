@@ -4,6 +4,10 @@
 
 Lămpi decorative printate 3D: site de prezentare cu configurator și fișierele pentru lampa reală, din aceeași sursă.
 
+## Prototip: Twist v008 cu bec mic (`claude/lumis-twist-v008`, 23 decembrie 2026)
+
+- Lampă de masă Twist cu soclu jos înclinat, capac cu valuri care se rotește și bec LED E14. Modelul Blender, proiectele Bambu Studio și ghidul sunt în [`prototip-v008-bulb/`](prototip-v008-bulb/README.md). Nimic nu a fost printat.
+
 ## Ce e nou: lustre și design luminos (`claude/lumis-v4`, 21 decembrie 2026)
 
 - Lustre LUMIS: sferele Twist, Ribbed și Wave (Ø 20,5 cm) și Trio (3 sfere pe o rozetă). Fișiere de print în `LUMIS/lampa/print/lustra/`, generate de `LUMIS/lampa/lustra.py`; ghid în `LUMIS/lampa/GHID-LUSTRA.md`. Nimic nu a fost printat.
