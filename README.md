@@ -4,9 +4,10 @@
 
 Lămpi decorative printate 3D: site de prezentare cu configurator și fișierele pentru lampa reală, din aceeași sursă.
 
-## Prototip: lampa Pernă, verticală (`claude/lumis-lampa-perna`, 24 decembrie 2026)
+## Prototip: lămpile Pernă, verticală și orizontală (`claude/lumis-lampa-perna`, 24 decembrie 2026)
 
 - Lampă de masă din patru perne albe mate cu textură de puncte, soclu din PLA cu lemn (Black Walnut), linie subțire White Oak și bec LED E14. Modelul Blender, piesele de print și ghidul sunt în [`prototip-lampa-perna/`](prototip-lampa-perna/README.md). Nimic nu a fost printat.
+- Varianta orizontală, lungă ca o cărămidă, cu aceleași valuri, texturi și culori, este în [`prototip-lampa-caramida/`](prototip-lampa-caramida/README.md). Nici ea nu a fost printată.
 
 ## Ce e nou: lustre și design luminos (`claude/lumis-v4`, 21 decembrie 2026)
 
