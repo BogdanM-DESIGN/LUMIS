@@ -1,0 +1,14 @@
+bulb centre 124 mm above the table, total height 214 mm
+shade         closed True, bodies 1, faces 367224, size [218.9 218.9 198. ], solid 265 g, area steeper than 50 deg: 16 mm2
+base          closed True, bodies 1, faces 67410, size [195.3 193.7  66. ], solid 289 g, area steeper than 50 deg: 5704 mm2
+bottom_plate  closed True, bodies 1, faces 3840, size [107.8 107.8   5. ], solid 54 g, area steeper than 50 deg: 197 mm2
+bulb_holder   closed True, bodies 1, faces 5804, size [48.  47.7 58.4], solid 24 g, area steeper than 50 deg: 16 mm2
+bulb overlaps nothing
+socket overlaps nothing
+cable tie with its head overlaps nothing
+shade lowered into the base, largest overlap on the way: 0.00 mm3 (at 55 mm)
+lifted over the bulb, largest overlap on the way: 0.00 mm3 (at 157 mm)
+bulb glass to shade 75 mm
+air between shade and base, sides: 0.53 mm at the narrowest
+M3 x 20 goes 7.6 mm into the shade, hole ends 1.9 mm further
+about 507 g, centre of weight 73 mm up, foot radius 62 mm: falls at a lean of 41 degrees (calculated)

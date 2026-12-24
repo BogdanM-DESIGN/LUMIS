@@ -4,6 +4,10 @@
 
 Lămpi decorative printate 3D: site de prezentare cu configurator și fișierele pentru lampa reală, din aceeași sursă.
 
+## Prototip: LUMIS Globe (`claude/lumis-globe-v1`, 24 decembrie 2026)
+
+- Lampă de masă: glob alb cu falduri fine răsucite, soclu jos cu marginea înclinată și bec LED E14. Proiectele Bambu Studio pentru P2S, piesele STL și ghidul sunt în [`prototip-globe-v1/`](prototip-globe-v1/README.md). Nimic nu a fost printat.
+
 ## Ce e nou: lustre și design luminos (`claude/lumis-v4`, 21 decembrie 2026)
 
 - Lustre LUMIS: sferele Twist, Ribbed și Wave (Ø 20,5 cm) și Trio (3 sfere pe o rozetă). Fișiere de print în `LUMIS/lampa/print/lustra/`, generate de `LUMIS/lampa/lustra.py`; ghid în `LUMIS/lampa/GHID-LUSTRA.md`. Nimic nu a fost printat.
