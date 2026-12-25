@@ -1,25 +1,24 @@
 import { fields, rate } from './public/estimate.mjs';
 import { DatabaseSync } from 'node:sqlite';
-import * as catalog from '../LUMIS/data/catalog.js';
+import { CLOUD_SHADES } from '../LUMIS/data/cloud.js';
 
-const { BASES, COLORS, RINGS, SHADES, COLLARS, PSIZES, PCOLORS, CORDS, CANOPIES, LENGTHS } =
-  catalog;
-function pendant(count) {
-  return {
-    ...Object.fromEntries(Array.from({ length: count }, (_, i) => ['Abajur ' + (i + 1), SHADES])),
-    Diametru: PSIZES,
-    Culoare: PCOLORS,
-    Inel: COLLARS,
-    Cablu: CORDS,
-    Rozetă: CANOPIES,
-    Lungime: LENGTHS,
-  };
+const shades = CLOUD_SHADES.map(({ id, name }) => ({ id, name }));
+const tables = [{ id: 'pillow', name: 'Pillow' }, { id: 'drift', name: 'Drift' }];
+function pendant(count, choices = shades) {
+  return Object.fromEntries(Array.from({ length: count }, (_, i) => ['Abajur ' + (i + 1), choices]));
 }
 const initialTypes = {
-  lamp: { label: 'Lampă de masă', fields: { Soclu: BASES, Culoare: COLORS, Inel: RINGS } },
   single: { label: 'Lustră simplă', fields: pendant(1) },
+  duo: { label: 'Lustră dublă', fields: pendant(2, [...shades, { id: 'twin', name: 'Twin original' }]) },
   trio: { label: 'Lustră triplă', fields: pendant(3) },
+  lamp: { label: 'Lampă de masă', fields: { Model: tables } },
 };
+const models = [
+  ...shades.map(s => [s.name, 'single', [s.id]]),
+  ['Cloud Trio', 'trio', ['cloud', 'cloud', 'cloud']],
+  ['Twin', 'duo', ['twin', 'twin']],
+  ...tables.map(s => [s.name, 'lamp', [s.id]]),
+];
 export const statuses = ['Prototip', 'Activ', 'Arhivat'];
 export class Invalid extends Error {}
 function check(ok, message) {
@@ -43,7 +42,7 @@ function config(types, type, options) {
   return JSON.stringify(Object.fromEntries(fields.map(([key]) => [key, options[key]])));
 }
 
-export function openStore(file) {
+export function openStore(file, { replaceLegacy = false } = {}) {
   const db = new DatabaseSync(file);
   db.exec(`
     PRAGMA foreign_keys = ON;
@@ -58,19 +57,6 @@ export function openStore(file) {
       source TEXT NOT NULL, quoted TEXT NOT NULL, vat TEXT NOT NULL,
       archived INTEGER NOT NULL CHECK(archived IN (0,1))
     ) STRICT;
-    CREATE TABLE IF NOT EXISTS definitions (id INTEGER PRIMARY KEY CHECK(id=1), types TEXT NOT NULL) STRICT;
-    CREATE TABLE IF NOT EXISTS products (
-      id INTEGER PRIMARY KEY, source TEXT UNIQUE, sku TEXT UNIQUE NOT NULL COLLATE NOCASE,
-      name TEXT NOT NULL, type TEXT NOT NULL CHECK(type IN ('lamp','single','trio')),
-      status TEXT NOT NULL CHECK(status IN ('Prototip','Activ','Arhivat')),
-      price_bani INTEGER CHECK(price_bani >= 0), notes TEXT NOT NULL,
-      image TEXT, revision INTEGER NOT NULL DEFAULT 1
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS variants (
-      id INTEGER PRIMARY KEY, product INTEGER NOT NULL REFERENCES products(id),
-      number INTEGER NOT NULL CHECK(number > 0), options TEXT NOT NULL CHECK(json_valid(options)),
-      UNIQUE(product, number), UNIQUE(product, options)
-    ) STRICT;
   `);
   function transaction(fn) {
     db.exec('BEGIN IMMEDIATE');
@@ -84,8 +70,7 @@ export function openStore(file) {
       throw e;
     }
   }
-  db.prepare('INSERT OR IGNORE INTO definitions VALUES(1,?)').run(JSON.stringify(initialTypes));
-  const types = JSON.parse(db.prepare('SELECT types FROM definitions').get().types);
+  let types;
   function insert(p, source = null, image = null) {
     const id = db
       .prepare(
@@ -99,47 +84,45 @@ export function openStore(file) {
     return id;
   }
   transaction(() => {
-    if (db.prepare('PRAGMA user_version').get().user_version) return;
-    for (const p of [...catalog.PENDANTS].reverse().concat(catalog.PRODUCTS)) {
-      const type = p.lamps === 3 ? 'trio' : p.lamps ? 'single' : 'lamp';
-      const d = p.defaults,
-        a = catalog.PENDANT_DEFAULTS;
-      const values = p.lamps
-        ? [...d.shades, a.size, a.color, d.collar, a.cord, a.canopy, a.length]
-        : [d.base, d.color, d.ring];
+    const version = db.prepare('PRAGMA user_version').get().user_version;
+    if (version === 2) {
+      types = JSON.parse(db.prepare('SELECT types FROM definitions').get().types);
+      return;
+    }
+    if (version === 1 && replaceLegacy) {
+      db.exec('DROP TABLE variants; DROP TABLE products; DROP TABLE definitions;');
+    } else if (version !== 0) {
+      throw Error('Back up the existing Studio database before migrating to Cloud. See README.md.');
+    }
+    db.exec(`
+    CREATE TABLE IF NOT EXISTS definitions (id INTEGER PRIMARY KEY CHECK(id=1), types TEXT NOT NULL) STRICT;
+    CREATE TABLE IF NOT EXISTS products (
+      id INTEGER PRIMARY KEY, source TEXT UNIQUE, sku TEXT UNIQUE NOT NULL COLLATE NOCASE,
+      name TEXT NOT NULL, type TEXT NOT NULL CHECK(type IN ('lamp','single','duo','trio')),
+      status TEXT NOT NULL CHECK(status IN ('Prototip','Activ','Arhivat')),
+      price_bani INTEGER CHECK(price_bani >= 0), notes TEXT NOT NULL,
+      image TEXT, revision INTEGER NOT NULL DEFAULT 1
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS variants (
+      id INTEGER PRIMARY KEY, product INTEGER NOT NULL REFERENCES products(id),
+      number INTEGER NOT NULL CHECK(number > 0), options TEXT NOT NULL CHECK(json_valid(options)),
+      UNIQUE(product, number), UNIQUE(product, options)
+    ) STRICT;
+    `);
+    types = initialTypes;
+    db.prepare('INSERT INTO definitions VALUES(1,?)').run(JSON.stringify(types));
+    for (const [name, type, values] of models) {
+      const slug = name.replaceAll(' ', '-');
       const options = Object.fromEntries(
         Object.keys(types[type].fields).map((key, i) => [key, values[i]]),
       );
-      const image = p.lamps
-        ? catalog.PENDANT_IMAGES[p.lamps === 3 ? 'trio' : d.shades[0]].thumb
-        : p.images.day.srcset.split(' ')[0];
-      const id = insert(
-        {
-          type,
-          options,
-          sku: 'LM-' + p.id.toUpperCase(),
-          name: p.name,
-          status: statuses[0],
-          price_bani: null,
-          notes: p.short,
-        },
-        p.id,
-        image,
-      );
-      if (type === 'single') {
-        let n = 1;
-        for (const card of catalog.CARDS.filter(
-          (c) => c.product === p.id && c.shades[0] !== d.shades[0],
-        )) {
-          db.prepare('INSERT INTO variants(product,number,options) VALUES(?,?,?)').run(
-            id,
-            ++n,
-            config(types, type, { ...options, 'Abajur 1': card.shades[0] }),
-          );
-        }
-      }
+      insert({
+        type, options, name, sku: 'CL-' + slug.toUpperCase(),
+        status: statuses[0], price_bani: null,
+        notes: 'Colecția Cloud · Randare ilustrativă.',
+      }, 'cloud-' + slug.toLowerCase(), 'img/' + slug + '.png');
     }
-    db.exec('PRAGMA user_version=1');
+    db.exec('PRAGMA user_version=2');
   });
   function list() {
     const variants = db.prepare('SELECT * FROM variants WHERE product=? ORDER BY number');

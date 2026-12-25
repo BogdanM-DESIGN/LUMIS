@@ -27,8 +27,8 @@ const files = new Map([
   ]),
 ]);
 for (const { image } of store.list())
-  if (/^img\/[\w-]+\.webp$/.test(image))
-    files.set('/' + image, ['../LUMIS/' + image, 'image/webp']);
+  if (/^img\/[\w-]+\.png$/.test(image))
+    files.set('/' + image, [image, 'image/png']);
 
 createServer(async (req, res) => {
   function send(code, body, type = 'application/json') {

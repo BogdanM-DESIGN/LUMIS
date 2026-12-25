@@ -6,6 +6,7 @@ on:
       - 'studio/**'
       - '.github/pages/**'
       - '.github/workflows/studio-pages.yml'
+      - 'LUMIS/data/cloud.js'
       - 'LUMIS/data/catalog.js'
       - 'LUMIS/package.json'
       - 'LUMIS/fonts/**'

@@ -13,13 +13,20 @@ node --test studio/database.test.mjs
 ```
 
 Local, single-user catalog. Keep it on loopback. There is no login or remote sync.
-The first launch copies models, choices and presets from LUMIS/data/catalog.js.
+The first launch creates the eight Cloud designs using the shade choices from LUMIS/data/cloud.js.
+To replace a legacy catalog, stop Studio, back up studio/data/studio.sqlite, then run this once from the repository root. This deletes all previous products and variants while preserving materials and simulations.
+
+```sh
+node --input-type=module -e "import {openStore} from './studio/database.mjs'; openStore('studio/data/studio.sqlite',{replaceLegacy:true}).close()"
+```
+
+For the existing shared database, run [cloud.sql](sql/cloud.sql) once as the project owner in the same maintenance window as deploying the matching Studio build. It saves a private snapshot of the old products and replaces only the product catalog. For new projects use SETUP.md.
 Studio reads render files and fonts from LUMIS, and never writes to the storefront.
 Changing branches can remove the Studio code or referenced assets. Stop the server before switching branches.
 
 - Open a card to edit its name, status, internal notes or optional base price in lei (stored as integer bani).
 - Model type and SKU are permanent. Archive discontinued models. Each saved configuration gets a permanent suffix such as /01. Add another variant to record a different configuration.
-- The initial eight configurations reflect the storefront cards. Options are frozen on first launch. New models use one of the three existing option sets. Images illustrate the original models only.
+- The initial eight configurations reflect the Cloud gallery. Options are frozen on first launch. New models use one of the four existing option sets. Images illustrate the original models only.
 - With Studio stopped, copy studio/data/studio.sqlite to back up the catalog. This file is ignored by Git. Restore with the server stopped.
 - For an isolated demo, run `STUDIO_DB=:memory: PORT=4178 node studio/server.mjs` and open http://127.0.0.1:4178. Demo data disappears on exit.
 

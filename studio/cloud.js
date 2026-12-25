@@ -66,7 +66,8 @@ async function api(kind, payload) {
   const list = await rows(kind);
   if (kind === 'products') catalog = list;
   if (kind === 'simulations') list.sort((a, b) => b.updated.localeCompare(a.updated));
-  return { id, [kind]: list, types: STUDIO_TYPES, statuses: STUDIO_STATUSES };
+  const legacy = kind === 'products' && list.some(p => p.image?.endsWith('.webp'));
+  return { id, [kind]: list, types: legacy ? LEGACY_TYPES : STUDIO_TYPES, statuses: STUDIO_STATUSES };
 }
 function button(parent, text, action) {
   const b = document.createElement('button');

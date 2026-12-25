@@ -17,6 +17,11 @@ test('Studio PostgreSQL authorization, concurrency, attribution and revocation',
     sql('sql/members.sql').replace('FIRST-USER-UUID', ids[0]).replace('SECOND-USER-UUID', ids[1]),
   );
   if (process.env.TEST_IMPORT) await db.exec(sql('data/import.sql'));
+  await db.exec(sql('sql/cloud.sql'));
+  const products = (await db.query('select sku,variants from studio_products order by id')).rows;
+  assert.equal(products.length, 8);
+  assert.ok(products.every(p => p.sku.startsWith('CL-')));
+  assert.equal(products.find(p => p.sku === 'CL-TWIN').variants[0].options['Abajur 2'], 'twin');
   const as = (i) => db.exec(`set role authenticated; set app.uid='${ids[i]}'`);
   const list = async () => (await db.query('select * from studio_simulations')).rows;
   const insert = `insert into studio_simulations(name,lines,"values") values ('One','[{"kg":10,"grams":2}]','{}') returning *`;

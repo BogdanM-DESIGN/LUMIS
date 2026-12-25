@@ -15,6 +15,7 @@ function element(tag, text, cls) {
 }
 function draw() {
   const { products, types } = data;
+  $('main h1').textContent = types.duo ? 'Colecția Cloud' : 'Catalog produse';
   $('#summary').textContent =
     products.length +
     ' modele  ·  ' +
@@ -71,7 +72,7 @@ function options() {
 function openEditor(product) {
   current = product;
   form.reset();
-  $('h2').textContent = product ? 'Editează produsul' : 'Produs nou';
+  $('dialog h2').textContent = product ? 'Editează produsul' : 'Produs nou';
   $('p[role]').textContent = '';
   for (const k of ['name', 'sku', 'notes', 'type', 'status']) if (product) f[k].value = product[k];
   f.price.value = product?.price_bani == null ? '' : product.price_bani / 100;

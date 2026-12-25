@@ -1,3 +1,4 @@
+import { legacyImages, legacyTypes } from './legacy.mjs';
 import { build } from 'esbuild';
 import { mkdirSync, cpSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +14,8 @@ if (
 const store = openStore(':memory:');
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist/img', { recursive: true });
-for (const p of store.list()) cpSync('../LUMIS/' + p.image, 'dist/' + p.image);
+for (const p of store.list()) cpSync(p.image, 'dist/' + p.image);
+for (const image of legacyImages) cpSync('../LUMIS/' + image, 'dist/' + image);
 for (const font of ['manrope-variable.woff2', 'bodoni-latin.woff2', 'OFL-Manrope.txt'])
   cpSync('../LUMIS/fonts/' + font, 'dist/' + font);
 for (const css of ['style', 'costs']) cpSync('public/' + css + '.css', 'dist/' + css + '.css');
@@ -39,6 +41,7 @@ await build({
   define: {
     STUDIO_URL: JSON.stringify(url),
     STUDIO_KEY: JSON.stringify(key),
+    LEGACY_TYPES: JSON.stringify(legacyTypes),
     STUDIO_TYPES: JSON.stringify(store.types),
     STUDIO_STATUSES: JSON.stringify(statuses),
   },
