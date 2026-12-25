@@ -9,7 +9,7 @@ Aceeași formă pe dinafară ca [prototipul 1](../prototip-globe-v1/README.md), 
 | Piesă | Prototipul 1 | Varianta rapidă |
 |---|---|---|
 | Abajur alb | 13 h 27, 238 g | 4 h 28, 180 g |
-| Soclu negru | 3 h 57, 145 g | circa 2 h 40 (de verificat în Bambu Studio) |
+| Soclu negru | 3 h 57, 145 g | 2 h 41, 110 g |
 | Placa de jos, neagră | 1 h 27, 35 g | 42 min, 28 g |
 
 Suportul de bec rămâne cel din prototipul 1 (PETG, 1 h 24) și se printează primul, ca să verifici dulia.
