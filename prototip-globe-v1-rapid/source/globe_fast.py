@@ -11,7 +11,7 @@ import numpy as np, trimesh
 import globe_shape as R, globe_parts as G
 from shapely.geometry import Polygon
 
-WALL, RIDGE, ENDS = 0.84, 0.46, 1.7           # shade: wall in the valleys, extra on the ridges, wall at the foot and the mouth
+WALL, RIDGE, FOOT, MOUTH = 0.84, 0.46, 1.7, 1.25   # shade: wall in the valleys, extra on the ridges, wall at the foot and at the mouth
 BWALL, BLEND, CHAMFER = 1.62, 9.0, 0.5        # base: wall below the rim, height over which the rim thins out, chamfer on the table
 sm = R.sm
 
@@ -38,7 +38,7 @@ def pleats(deep=1., per_pleat=12, step=1.5):
 def shade_walls():
     o, i = pleats(), pleats(1 - RIDGE / R.DEPTH)
     for k, z in enumerate(o[:, 0, 2]):
-        w = WALL + (ENDS - WALL) * (sm(1 - (z - 9) / 4) + sm((z - (R.H - 7)) / 4)); i[k, :, :2] = offset(i[k, :, :2], float(w))
+        w = WALL + (FOOT - WALL) * sm(1 - (z - 9) / 4) + (MOUTH - WALL) * sm((z - (R.H - 7)) / 4); i[k, :, :2] = offset(i[k, :, :2], float(w))
     return o, i
 
 

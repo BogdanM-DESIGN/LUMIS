@@ -1,4 +1,4 @@
-shade         closed True, bodies 1, faces 476440, size [218.9 218.9 198. ], solid 184 g (prototype 1: 265 g)
+shade         closed True, bodies 1, faces 476728, size [218.9 218.9 198. ], solid 183 g (prototype 1: 265 g)
 base          closed True, bodies 1, faces 80288, size [195.3 193.7  66. ], solid 249 g (prototype 1: 289 g)
 bottom_plate  closed True, bodies 1, faces 3840, size [107.8 107.8   5. ], solid 54 g (prototype 1: 54 g)
 bulb_holder   closed True, bodies 1, faces 5804, size [48.  47.7 58.4], solid 24 g (prototype 1: 24 g)
@@ -10,8 +10,4 @@ shade lowered into the base, largest overlap on the way: 0.00 mm3
 lifted over the bulb, largest overlap on the way: 0.00 mm3
 bulb glass to shade 75 mm
 shade wall, square to the surface: 0.83 to 1.47 mm
-about 386 g, centre of weight 69 mm up, foot radius 63 mm: falls at a lean of 42 degrees (calculated)
-
-real	0m14.881s
-user	0m26.350s
-sys	0m2.400s
+about 385 g, centre of weight 69 mm up, foot radius 63 mm: falls at a lean of 43 degrees (calculated)
