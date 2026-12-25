@@ -250,7 +250,7 @@ export function openStore(file, { replaceLegacy = false } = {}) {
         numeric(input.values[k], k === 'reject' ? 99.9999 : k === 'fee' ? 100 : 1e8),
       ]),
     );
-    const lines = input.lines.map((line) => {
+    function normalizeLine(line) {
       check(line && typeof line === 'object', 'Filament invalid.');
       if (bundle) {
         check(shades.some(s => s.id === line.shade), 'Model Cloud invalid.');
@@ -263,7 +263,15 @@ export function openStore(file, { replaceLegacy = false } = {}) {
         kg: material ? rate(material) : numeric(line.kg),
         material,
       };
-    });
+    }
+    const lines = input.lines.map(normalizeLine);
+    if (bundle && input.values.prices !== undefined) {
+      const { prices, extra = [] } = input.values;
+      check(Array.isArray(prices) && prices.length === 3, 'Prețuri Cloud invalide.');
+      check(Array.isArray(extra) && extra.length + lines.length <= 3, 'Set Cloud invalid.');
+      values.prices = prices.map(price => numeric(price));
+      values.extra = extra.map(normalizeLine);
+    }
     const args = [name, new Date().toISOString(), JSON.stringify({ values, lines })];
     if (id === undefined)
       return db.prepare('INSERT INTO simulations(name,updated,snapshot) VALUES(?,?,?)').run(...args)

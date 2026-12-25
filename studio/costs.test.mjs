@@ -114,7 +114,7 @@ test('saved simulation preserves a material quote, drafts, copies and revision c
     assert.throws(() => db.saveSimulation({ ...scenario, ...patch }), Invalid);
 });
 
-import { bundleCost } from './public/estimate.mjs';
+import { bundleCost, bundleProfit } from './public/estimate.mjs';
 test('Cloud totals count repeated models and shared costs once, and preserve unknowns', () => {
   const values = { cloud: true, parts: 12, packaging: 3 };
   const lines = [20, 30, 20].map(unit => ({ unit }));
@@ -136,4 +136,30 @@ test('saved Cloud sets preserve ordered quotes and reject unknown models', t => 
   assert.deepEqual(db.simulations()[0].values, set.values);
   assert.throws(() => db.saveSimulation({ ...set, lines: [...set.lines, ...set.lines] }), Invalid);
   assert.throws(() => db.saveSimulation({ ...set, lines: [{ shade: 'unknown' }] }), Invalid);
+});
+
+test('Cloud prices use the full set price and calculate gross margin on revenue', () => {
+  const values = { parts: 12, packaging: 3, prices: [50, 65, 80] };
+  const lines = [20, 30, 20].map(unit => ({ unit }));
+  assert.deepEqual(bundleProfit(lines.slice(0, 1), values), { cost: 35, sale: 50, profit: 15, margin: 30 });
+  assert.deepEqual(bundleProfit(lines.slice(0, 2), values), { cost: 65, sale: 65, profit: 0, margin: 0 });
+  assert.deepEqual(bundleProfit(lines, values), { cost: 85, sale: 80, profit: -5, margin: -6.25 });
+  assert.deepEqual(bundleProfit(lines, { ...values, prices: [null, null, 0] }),
+    { cost: 85, sale: 0, profit: -85, margin: null });
+  assert.equal(bundleProfit(lines, { ...values, prices: undefined }).profit, null);
+  assert.equal(bundleProfit(lines, { ...values, parts: null }).margin, null);
+});
+test('Solo saves the comparison positions and prices without changing the selected size', t => {
+  const db = openStore(':memory:');
+  t.after(() => db.close());
+  const lamp = { shade: 'bud', unit: 20, source: '' };
+  const set = {
+    name: 'Cloud Solo', lines: [lamp],
+    values: { cloud: true, parts: 12, packaging: 3, prices: [50, null, 80], extra: [lamp, lamp] },
+  };
+  db.saveSimulation(set);
+  assert.deepEqual(db.simulations()[0].values, set.values);
+  assert.equal(db.simulations()[0].lines.length, 1);
+  for (const prices of [[1], [1, 2, -1], [1, 2, '3']])
+    assert.throws(() => db.saveSimulation({ ...set, values: { ...set.values, prices } }), Invalid);
 });

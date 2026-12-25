@@ -15,7 +15,7 @@
   <main class="wrap">
     <section id="cloud" hidden>
       <div class="row heading">
-        <div><h1>Seturi Cloud</h1><p>Combină lămpile și calculează costul de producție al setului.</p></div>
+        <div><h1>Seturi Cloud</h1><p>Combină lămpile și compară costul, prețul de vânzare și profitul brut.</p></div>
         <button id="new-set">Set nou</button>
       </div>
       <div class="bundle-grid">
@@ -28,6 +28,8 @@
           <div class="panel set-total">
             <div class="row"><h2 id="set-title"></h2><output id="set-cost" aria-live="polite"></output></div>
             <div id="detail"></div>
+            <div id="selected-profit" aria-live="polite"></div>
+            <button class="price-link" id="to-prices">Compară prețurile și marjele ↓</button>
             <p id="set-missing"></p>
           </div>
         </div>
@@ -53,6 +55,12 @@
           </div>
         </div>
       </div>
+      <section class="panel pricing" id="prices" aria-labelledby="price-heading">
+        <h2 id="price-heading">Preț de vânzare și profit</h2>
+        <p>Introdu prețul fără TVA pentru fiecare set întreg. Folosește costuri pe aceeași bază.</p>
+        <div id="price-grid"></div>
+        <p>Profitul brut este prețul de vânzare minus costul de producție. Marja arată ce procent din preț rămâne ca profit brut. Nu se scad transportul, comisioanele, publicitatea sau impozitele.</p>
+      </section>
       <div class="panel set-library">
         <div class="savebar">
           <label>Nume set<input id="set-name" maxlength="100"></label>

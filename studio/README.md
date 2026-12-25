@@ -49,3 +49,5 @@ Test all Studio modules with `cd studio && npm ci && npm test`.
 Open /costs.html#cloud. Choose one to three positions from left to right. Each distinct shape uses a manual unit cost in lei or a snapshot of a completed simulation's production cost. Repeated positions use the same quote. Enter the shared kit, mounting and packaging costs once. Exclude these from individual quotes to avoid double counting. The three totals compare prefixes of the current selection with the same shared expenses. Missing costs remain unknown.
 
 Saved sets use the simulations table with values.cloud set to true and one line per active position. They appear in Seturi Cloud. Open a set and reselect a simulation to adopt its latest price. Saving a copy preserves the original.
+
+Enter a separate selling price excluding VAT for each whole bundle. Gross profit equals selling price less production cost. Gross margin is gross profit divided by selling price, expressed as a percentage. Zero revenue leaves margin undefined. Shipping, commissions, advertising and taxes are excluded. Saving preserves all three prices and any remaining comparison positions alongside the selected set.

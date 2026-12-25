@@ -61,3 +61,13 @@ export function bundleCost(lines, { parts, packaging }) {
       !valid(parts) || !valid(packaging)) return null;
   return lines.reduce((sum, l) => sum + l.unit, parts + packaging);
 }
+
+// Prices are net amounts for a complete set. Margin uses revenue, not cost.
+export function bundleProfit(lines, values) {
+  const cost = bundleCost(lines, values);
+  const price = values.prices?.[lines.length - 1];
+  const sale = Number.isFinite(price) && price >= 0 ? price : null;
+  const profit = sale === null || cost === null ? null : sale - cost;
+  const margin = profit !== null && sale > 0 ? profit / sale * 100 : null;
+  return { cost, sale, profit, margin };
+}

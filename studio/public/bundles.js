@@ -1,9 +1,12 @@
 import { CLOUD_SETS, CLOUD_SHADES, cloudShade } from '../../LUMIS/data/cloud.js';
 import { cloudPreview } from '../../LUMIS/js/cloud.js';
-import { estimate, bundleCost } from './estimate.mjs';
+import { estimate, bundleProfit } from './estimate.mjs';
 
 const get = id => document.getElementById(id);
 const read = input => input.validity.valid && input.value !== '' ? input.valueAsNumber : null;
+const percent = n => n === null ? '—' : n.toLocaleString('ro-RO', {
+  minimumFractionDigits: 2, maximumFractionDigits: 2,
+}) + '%';
 const names = lines => lines.map(l => cloudShade(l.shade).name).join(' · ');
 function node(tag, text = '') {
   const element = document.createElement(tag);
@@ -41,6 +44,33 @@ export function initBundles({ api, money, setLibrary }) {
     b.append(s.name);
     return b;
   });
+
+  const prices = CLOUD_SETS.map((set, i) => {
+    const card = node('div'), label = node('label', 'Preț de vânzare (lei)');
+    const input = node('input'), models = node('p');
+    input.type = 'number';
+    input.min = 0;
+    input.max = 1e8;
+    input.step = '0.01';
+    input.placeholder = '—';
+    input.setAttribute('aria-label', set.name + ' · preț de vânzare (lei)');
+    input.oninput = calculate;
+    label.append(input);
+    card.append(node('h3', set.name), models, label);
+    const outputs = ['Cost de producție', 'Profit brut', 'Marjă brută'].map(title => {
+      const row = node('div'), value = node('output');
+      row.className = 'row';
+      row.append(node('span', title), value);
+      card.append(row);
+      return value;
+    });
+    get('price-grid').append(card);
+    return { card, input, models, outputs };
+  });
+  get('to-prices').onclick = () => {
+    get('prices').scrollIntoView({ block: 'center' });
+    prices[count - 1].input.focus({ preventScroll: true });
+  };
 
   function fill(c) {
     c.select.replaceChildren(new Option('Cost manual', ''));
@@ -82,17 +112,34 @@ export function initBundles({ api, money, setLibrary }) {
     return {
       name: name.value.trim(),
       lines: choices.slice(0, count).map(line),
-      values: { cloud: true, parts: read(get('kit')), packaging: read(get('box')) },
+      values: {
+        cloud: true, parts: read(get('kit')), packaging: read(get('box')),
+        prices: prices.map(p => read(p.input)),
+        extra: choices.slice(count).map(line),
+      },
     };
   }
   function calculate() {
     const { lines, values } = draft();
     counts.forEach((b, i) => {
-      const cost = bundleCost(choices.slice(0, i + 1).map(line), values);
+      const prefix = choices.slice(0, i + 1).map(line);
+      const { cost, profit, margin } = bundleProfit(prefix, values);
+      const { card, models, outputs } = prices[i];
+      card.classList.toggle('selected', count === i + 1);
+      card.classList.toggle('loss', profit < 0);
+      models.textContent = names(prefix);
+      outputs[0].textContent = money(cost);
+      outputs[1].textContent = money(profit);
+      outputs[2].textContent = percent(margin);
       b.replaceChildren(node('span', (i + 1) + ' · ' + CLOUD_SETS[i].name.split(' ')[1]), node('small', money(cost)));
     });
     get('set-title').textContent = CLOUD_SETS[count - 1].name;
-    get('set-cost').textContent = money(bundleCost(lines, values));
+    const { cost, sale, profit, margin } = bundleProfit(lines, values);
+    get('set-cost').textContent = money(cost);
+    const summary = get('selected-profit');
+    summary.classList.toggle('loss', profit < 0);
+    summary.textContent = sale === null ? '' :
+      'Preț ' + money(sale) + ' · Profit brut ' + money(profit) + ' · Marjă ' + percent(margin);
     const box = get('detail'), missing = [];
     box.replaceChildren();
     function item(label, amount) {
@@ -142,13 +189,16 @@ export function initBundles({ api, money, setLibrary }) {
     name.value = s?.name ?? '';
     get('kit').value = s?.values.parts ?? '';
     get('box').value = s?.values.packaging ?? '';
+    prices.forEach((p, i) => { p.input.value = s?.values.prices?.[i] ?? ''; });
+    const all = [...(s?.lines ?? []), ...(Array.isArray(s?.values.extra) ? s.values.extra : [])]
+      .slice(0, 3).filter(l => cloudShade(l?.shade));
     for (const [id, c] of controls) {
-      const saved = s?.lines.find(l => l.shade === id);
+      const saved = all.find(l => l.shade === id);
       c.source = saved?.source ?? '';
       c.input.value = saved?.unit ?? '';
       fill(c);
     }
-    s?.lines.forEach((l, i) => { choices[i] = l.shade; });
+    all.forEach((l, i) => { choices[i] = l.shade; });
     get('copy-set').hidden = !s;
     get('save-set').textContent = s ? 'Actualizează setul' : 'Salvează setul';
     status.textContent = s ? 'Set deschis · ' + s.name : '';
@@ -168,7 +218,13 @@ export function initBundles({ api, money, setLibrary }) {
       if (!s.lines.length || s.lines.length > 3 || !s.lines.every(l => cloudShade(l?.shade))) continue;
       const row = node('div'), desc = node('div', s.name);
       desc.append(node('p', names(s.lines)));
-      row.append(desc, node('b', money(bundleCost(s.lines, s.values))));
+      const { cost, sale, profit, margin } = bundleProfit(s.lines, s.values);
+      if (sale !== null) {
+        const info = node('p', 'Preț ' + money(sale) + ' · Profit brut ' + money(profit) + ' · Marjă ' + percent(margin));
+        info.classList.toggle('loss', profit < 0);
+        desc.append(info);
+      }
+      row.append(desc, node('b', 'Cost ' + money(cost)));
       button(row, 'Deschide', () => open(s));
       list.append(row);
     }
