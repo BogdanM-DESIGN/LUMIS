@@ -7,6 +7,7 @@ on:
       - '.github/pages/**'
       - '.github/workflows/studio-pages.yml'
       - 'LUMIS/data/cloud.js'
+      - 'LUMIS/js/cloud.js'
       - 'LUMIS/data/catalog.js'
       - 'LUMIS/package.json'
       - 'LUMIS/fonts/**'
@@ -30,6 +31,7 @@ jobs:
           sparse-checkout: |
             studio
             LUMIS/data
+            LUMIS/js
             LUMIS/fonts
             LUMIS/img
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6

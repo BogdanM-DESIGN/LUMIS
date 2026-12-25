@@ -1,3 +1,4 @@
+import { CLOUD_SHADES } from '../LUMIS/data/cloud.js';
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { openStore, statuses, Invalid } from './database.mjs';
@@ -8,7 +9,7 @@ const store = openStore(process.env.STUDIO_DB || new URL('data/studio.sqlite', r
 const host = '127.0.0.1:' + (process.env.PORT || 4177);
 const files = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
-  ...['api.js', 'costs.html', 'costs.js', 'estimate.mjs', 'costs.css'].map((name) => [
+  ...['bundles.js', 'api.js', 'costs.html', 'costs.js', 'estimate.mjs', 'costs.css'].map((name) => [
     '/' + name,
     [
       'public/' + name,
@@ -26,6 +27,9 @@ const files = new Map([
     ['../LUMIS/fonts/' + f + '.woff2', 'font/woff2'],
   ]),
 ]);
+for (const name of ['js/cloud.js', 'data/cloud.js'])
+  files.set('/LUMIS/' + name, ['../LUMIS/' + name, 'text/javascript']);
+for (const { image } of CLOUD_SHADES) files.set('/' + image, ['../LUMIS/' + image, 'image/png']);
 for (const { image } of store.list())
   if (/^img\/[\w-]+\.png$/.test(image))
     files.set('/' + image, [image, 'image/png']);

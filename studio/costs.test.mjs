@@ -113,3 +113,27 @@ test('saved simulation preserves a material quote, drafts, copies and revision c
   for (const patch of [{ name: '' }, { lines: [] }, { values: { ...values, reject: 100 } }])
     assert.throws(() => db.saveSimulation({ ...scenario, ...patch }), Invalid);
 });
+
+import { bundleCost } from './public/estimate.mjs';
+test('Cloud totals count repeated models and shared costs once, and preserve unknowns', () => {
+  const values = { cloud: true, parts: 12, packaging: 3 };
+  const lines = [20, 30, 20].map(unit => ({ unit }));
+  assert.deepEqual([1, 2, 3].map(n => bundleCost(lines.slice(0, n), values)), [35, 65, 85]);
+  assert.equal(bundleCost([{ unit: null }], values), null);
+  assert.equal(bundleCost(lines, { ...values, parts: null }), null);
+  assert.equal(bundleCost([{ unit: 0 }], values), 15);
+});
+test('saved Cloud sets preserve ordered quotes and reject unknown models', t => {
+  const db = openStore(':memory:');
+  t.after(() => db.close());
+  const set = {
+    name: 'Cloud Duo',
+    lines: [{ shade: 'bud', unit: 20, source: 'Test #1' }, { shade: 'wave', unit: null, source: '' }],
+    values: { cloud: true, parts: 5, packaging: 0 },
+  };
+  db.saveSimulation(set);
+  assert.deepEqual(db.simulations()[0].lines, set.lines);
+  assert.deepEqual(db.simulations()[0].values, set.values);
+  assert.throws(() => db.saveSimulation({ ...set, lines: [...set.lines, ...set.lines] }), Invalid);
+  assert.throws(() => db.saveSimulation({ ...set, lines: [{ shade: 'unknown' }] }), Invalid);
+});

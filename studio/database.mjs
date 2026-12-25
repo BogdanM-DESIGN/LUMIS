@@ -240,7 +240,11 @@ export function openStore(file, { replaceLegacy = false } = {}) {
       check(n === null || (Number.isFinite(n) && n >= 0 && n <= max), 'Valoare numerică invalidă.');
       return n;
     }
-    const values = Object.fromEntries(
+    const bundle = input.values.cloud === true;
+    if (bundle) check(input.lines.length <= 3, 'Set Cloud invalid.');
+    const values = bundle ? {
+      cloud: true, parts: numeric(input.values.parts), packaging: numeric(input.values.packaging),
+    } : Object.fromEntries(
       Object.keys(fields).map((k) => [
         k,
         numeric(input.values[k], k === 'reject' ? 99.9999 : k === 'fee' ? 100 : 1e8),
@@ -248,6 +252,10 @@ export function openStore(file, { replaceLegacy = false } = {}) {
     );
     const lines = input.lines.map((line) => {
       check(line && typeof line === 'object', 'Filament invalid.');
+      if (bundle) {
+        check(shades.some(s => s.id === line.shade), 'Model Cloud invalid.');
+        return { shade: line.shade, unit: numeric(line.unit), source: clean(line.source, 120) };
+      }
       const material = line.material ?? null;
       if (material !== null) materialValues(material);
       return {

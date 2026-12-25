@@ -43,3 +43,9 @@ The simulator models one finished unit. Blank means unknown. Enter zero explicit
 - Contribution before advertising = net revenue × (1 − commission percentage / 100) − production − seller shipping. Excludes unallocated overhead and taxes. Use consistent VAT treatment and supply net revenue directly.
 
 Test all Studio modules with `cd studio && npm ci && npm test`.
+
+## Cloud bundles
+
+Open /costs.html#cloud. Choose one to three positions from left to right. Each distinct shape uses a manual unit cost in lei or a snapshot of a completed simulation's production cost. Repeated positions use the same quote. Enter the shared kit, mounting and packaging costs once. Exclude these from individual quotes to avoid double counting. The three totals compare prefixes of the current selection with the same shared expenses. Missing costs remain unknown.
+
+Saved sets use the simulations table with values.cloud set to true and one line per active position. They appear in Seturi Cloud. Open a set and reselect a simulation to adopt its latest price. Saving a copy preserves the original.

@@ -1,3 +1,4 @@
+import { CLOUD_SHADES } from '../LUMIS/data/cloud.js';
 import { legacyImages, legacyTypes } from './legacy.mjs';
 import { build } from 'esbuild';
 import { mkdirSync, cpSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
@@ -15,6 +16,7 @@ const store = openStore(':memory:');
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist/img', { recursive: true });
 for (const p of store.list()) cpSync(p.image, 'dist/' + p.image);
+for (const { image } of CLOUD_SHADES) cpSync('../LUMIS/' + image, 'dist/' + image);
 for (const image of legacyImages) cpSync('../LUMIS/' + image, 'dist/' + image);
 for (const font of ['manrope-variable.woff2', 'bodoni-latin.woff2', 'OFL-Manrope.txt'])
   cpSync('../LUMIS/fonts/' + font, 'dist/' + font);

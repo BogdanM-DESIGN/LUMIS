@@ -9,10 +9,62 @@
     </div>
   </header>
   <div class="wrap tabs">
-    <a href="/">Produse</a><a href="#materials">Materiale</a
+    <a href="/">Produse</a><a href="#cloud">Seturi Cloud</a><a href="#materials">Materiale</a
     ><a href="#simulator">Simulator costuri</a>
   </div>
   <main class="wrap">
+    <section id="cloud" hidden>
+      <div class="row heading">
+        <div><h1>Seturi Cloud</h1><p>Combină lămpile și calculează costul de producție al setului.</p></div>
+        <button id="new-set">Set nou</button>
+      </div>
+      <div class="bundle-grid">
+        <div class="bundle-left">
+          <div class="scene">
+            <div id="preview"></div>
+            <span>Randare ilustrativă</span>
+            <button id="light" aria-pressed="true">Stinge lumina</button>
+          </div>
+          <div class="panel set-total">
+            <div class="row"><h2 id="set-title"></h2><output id="set-cost" aria-live="polite"></output></div>
+            <div id="detail"></div>
+            <p id="set-missing"></p>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="panel">
+            <h2>Număr de lămpi</h2>
+            <div id="counts" class="choices" role="group" aria-label="Număr de lămpi"></div>
+            <p>Costurile folosesc primele 1, 2 sau 3 poziții și aceleași cheltuieli comune.</p>
+            <h3>Alege poziția, apoi forma</h3>
+            <div id="positions" class="choices" role="group" aria-label="Poziție de la stânga la dreapta"></div>
+            <div id="shapes" class="choices" role="group" aria-label="Forma lămpii"></div>
+          </div>
+          <div class="panel">
+            <h2>Cost pe model</h2>
+            <p>Introdu costul unei lămpi sau alege o simulare salvată. Folosește costuri fără ambalajul și piesele comune ale setului.</p>
+            <div id="units"></div>
+            <h3>O singură dată pe set</h3>
+            <div class="inputs">
+              <label>Kit și montaj (lei)<input type="number" id="kit" min="0" max="100000000" step="any" placeholder="—"></label>
+              <label>Ambalaj (lei)<input type="number" id="box" min="0" max="100000000" step="any" placeholder="—"></label>
+            </div>
+            <p>Scrie 0 dacă nu există cost. Câmpurile goale rămân necunoscute.</p>
+          </div>
+        </div>
+      </div>
+      <div class="panel set-library">
+        <div class="savebar">
+          <label>Nume set<input id="set-name" maxlength="100"></label>
+          <button class="primary" id="save-set">Salvează setul</button>
+          <button id="copy-set" hidden>Salvează o copie</button>
+          <button id="reload-sets">Actualizează lista</button>
+        </div>
+        <p id="set-status" role="status"></p>
+        <h3>Seturi salvate</h3>
+        <div id="sets"></div>
+      </div>
+    </section>
     <section id="materials" hidden>
       <div class="row heading">
         <div>
@@ -45,7 +97,7 @@
       <div class="panel library">
         <div class="savebar">
           <label
-            >Nume simulare<input id="scenario" maxlength="100" placeholder="Ex. Sfera · PLA alb"
+            >Nume simulare<input id="scenario" maxlength="100" placeholder="Ex. Bud · PLA alb"
           /></label>
           <button class="primary" id="store">Salvează</button>
           <button id="copy" hidden>Salvează o copie</button>

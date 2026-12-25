@@ -1,3 +1,4 @@
+import { initBundles } from './bundles.js';
 import { api, connection } from './api.js';
 import { estimate, fields, rate } from './estimate.mjs';
 const $ = (s) => document.querySelector(s),
@@ -19,8 +20,8 @@ function label(text, input) {
   return l;
 }
 function page() {
-  const active = location.hash === '#simulator' ? 'simulator' : 'materials';
-  for (const key of ['materials', 'simulator']) {
+  const active = location.hash === '#cloud' ? 'cloud' : location.hash === '#simulator' ? 'simulator' : 'materials';
+  for (const key of ['materials', 'simulator', 'cloud']) {
     $('#' + key).hidden = key !== active;
     const link = $('a[href="#' + key + '"]');
     if (key === active) link.setAttribute('aria-current', 'page');
@@ -350,6 +351,11 @@ function compare() {
     );
   box.append(table);
 }
+function setLibrary(all) {
+  saved = all.filter(s => !s.values.cloud);
+  bundles.library(all.filter(s => s.values.cloud), saved);
+  renderSaved();
+}
 function renderSaved() {
   $('#library summary').textContent = 'Simulări salvate (' + saved.length + ')';
   const list = $('#saved');
@@ -380,8 +386,7 @@ function renderSaved() {
 }
 async function refresh() {
   try {
-    saved = (await api('simulations')).simulations;
-    renderSaved();
+    setLibrary((await api('simulations')).simulations);
   } catch (e) {
     notice.textContent = e.message;
   }
@@ -406,13 +411,12 @@ async function persist(copy) {
   $('#store').disabled = $('#copy').disabled = true;
   try {
     const result = await api('simulations', payload);
-    saved = result.simulations;
+    setLibrary(result.simulations);
     const s = saved.find((item) => item.id === result.id);
     if (previous === JSON.stringify(draft)) {
       baseline = previous;
       load(s);
     } else if (current?.id === s.id) current = s;
-    renderSaved();
     notice.textContent = 'Salvat · ' + s.name + ' #' + s.id;
   } catch (e) {
     notice.textContent = e.message;
@@ -441,6 +445,7 @@ $('#export').onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 };
+const bundles = initBundles({ api, money, setLibrary });
 page();
 addLine();
 try {

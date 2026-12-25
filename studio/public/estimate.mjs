@@ -52,3 +52,12 @@ export function estimate(lines, v) {
         : null,
   };
 }
+
+// A bundle stores unit production quotes, not retail prices. Keep unrounded
+// amounts until display and never treat a missing quote as a free lamp.
+export function bundleCost(lines, { parts, packaging }) {
+  const valid = n => Number.isFinite(n) && n >= 0;
+  if (!lines.length || lines.length > 3 || !lines.every(l => valid(l.unit)) ||
+      !valid(parts) || !valid(packaging)) return null;
+  return lines.reduce((sum, l) => sum + l.unit, parts + packaging);
+}
