@@ -5,7 +5,7 @@ import trimesh
 HERE = os.path.dirname(os.path.abspath(__file__)); V1 = HERE + '/../../prototip-globe-v1/print/'
 OUT = HERE + '/../print/LUMIS_globe_v1_RAPID_white_black.3mf'; STRIDE = 256 * 1.2
 SHADE = {'wall_loops': '4', 'wall_generator': 'arachne', 'outer_wall_line_width': '0.5', 'outer_wall_speed': '150', 'sparse_infill_density': '100%', 'seam_position': 'back', 'brim_type': 'outer_only', 'brim_width': '5', 'enable_support': '0'}
-BASE = {'wall_loops': '2', 'sparse_infill_density': '10%', 'sparse_infill_pattern': 'grid', 'top_shell_layers': '4', 'seam_position': 'back', 'enable_support': '1', 'support_type': 'normal(auto)',
+BASE = {'wall_loops': '2', 'sparse_infill_density': '15%', 'sparse_infill_pattern': 'grid', 'top_shell_layers': '4', 'seam_position': 'back', 'enable_support': '1', 'support_type': 'normal(auto)',
         'support_on_build_plate_only': '1', 'support_threshold_angle': '30', 'brim_type': 'no_brim'}
 PLATE = {'layer_height': '0.28', 'wall_loops': '3', 'sparse_infill_density': '20%', 'sparse_infill_pattern': 'grid', 'top_shell_layers': '3', 'top_shell_thickness': '0', 'seam_position': 'back', 'enable_support': '0', 'brim_type': 'no_brim'}
 PARTS = [('Shade, white', HERE + '/../print/stl/shade_fast.stl', SHADE, 1), ('Base, black', HERE + '/../print/stl/base_fast.stl', BASE, 2), ('Bottom plate, black', V1 + 'stl/bottom_plate.stl', PLATE, 2)]
